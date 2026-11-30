@@ -3,15 +3,18 @@ package org.bcc.bloom.controller.carrinho;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.image.ImageView;
 import org.bcc.bloom.model.Item;
 import org.bcc.bloom.model.Produto;
 import org.bcc.bloom.service.ItemService;
+import org.bcc.bloom.util.ImagemProduto;
 
 import java.util.Locale;
 
 public class ItemCarrinhoController {
+    @FXML private CheckBox caixaSelecao;
     
     @FXML
     private ImageView imagemProduto;
@@ -43,12 +46,21 @@ public class ItemCarrinhoController {
 
     private CarrinhoController controladorCarrinho;
 
+    @FXML
+    private void initialize() {
+        ImagemProduto.arredondar(imagemProduto, 56, 56, 8);
+    }
+
     public void definirDados(Item item) {
         this.item = item;
         Produto produto = item.getProduto();
-        imagemProduto.setImage(produto == null ? null : produto.getImagem());
+        ImagemProduto.preencherRecortando(imagemProduto, produto == null ? null : produto.getImagem(), 56, 56);
+
         rotuloNome.setText(produto == null ? "Produto" : produto.getNome());
-        rotuloPrecoUnitario.setText(formatarPreco(item.getValorUnitario()) + " / un");
+        String unidade = produto == null || produto.getUnidadeMedida() == null
+                ? "und"
+                : produto.getUnidadeMedida().toString();
+        rotuloPrecoUnitario.setText(formatarPreco(item.getValorUnitario()) + " / " + unidade);
         rotuloQuantidade.setText(String.valueOf(item.getQuantidade()));
         rotuloSubtotal.setText(formatarPreco(item.getSubtotal()));
         botaoAumentar.setDisable(produto == null || item.getQuantidade() >= produto.getEstoque());
@@ -60,12 +72,23 @@ public class ItemCarrinhoController {
     }
 
     @FXML
+    private void aoAlterarSelecao() {
+        controladorCarrinho.atualizarResumoSelecao();
+    }
+
+    public boolean isSelecionado() {
+        return caixaSelecao.isSelected();
+    }
+
+    public Item getItem() {
+        return item;
+    }
+
+    @FXML
     private void aoClicarAumentar() {
-        if (item == null || item.getProduto() == null || item.getId() == null) {
-            return;
-        }
         int novaQuantidade = item.getQuantidade() + 1;
-        if (novaQuantidade > item.getProduto().getEstoque()) {
+        Produto produto = item.getProduto();
+        if (produto != null && novaQuantidade > produto.getEstoque()) {
             mostrarErro("Não há estoque suficiente para este produto.");
             return;
         }
@@ -74,21 +97,16 @@ public class ItemCarrinhoController {
 
     @FXML
     private void aoClicarDiminuir() {
-        if (item != null && item.getQuantidade() > 1) {
+        if (item.getQuantidade() > 1) {
             atualizarQuantidade(item.getQuantidade() - 1);
         }
     }
 
     @FXML
     private void aoClicarRemover() {
-        if (item == null || item.getId() == null) {
-            return;
-        }
         try {
             itemService.remover(item.getId());
-            if (controladorCarrinho != null) {
-                controladorCarrinho.atualizarTela();
-            }
+            controladorCarrinho.atualizarTela();
         } catch (RuntimeException e) {
             mostrarErro(e.getMessage());
         }
@@ -97,9 +115,7 @@ public class ItemCarrinhoController {
     private void atualizarQuantidade(int quantidade) {
         try {
             itemService.atualizar(item.getId(), quantidade);
-            if (controladorCarrinho != null) {
-                controladorCarrinho.atualizarTela();
-            }
+            controladorCarrinho.atualizarTela();
         } catch (RuntimeException e) {
             mostrarErro(e.getMessage());
         }

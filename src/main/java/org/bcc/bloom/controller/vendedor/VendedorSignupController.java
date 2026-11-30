@@ -29,6 +29,8 @@ public class VendedorSignupController {
     @FXML
     private TextField campoCNPJ;
     @FXML
+    private TextField campoCelular;
+    @FXML
     private TextField campoSenha1;
     @FXML
     private TextField campoSenha2;
@@ -44,6 +46,7 @@ public class VendedorSignupController {
         String nome = campoNome.getText();
         String email = campoEmail.getText();
         String cnpj = campoCNPJ.getText();
+        String celular = campoCelular.getText();
         String senha1 = campoSenha1.getText();
         String senha2 = campoSenha2.getText();
 
@@ -53,7 +56,12 @@ public class VendedorSignupController {
         }
 
         try {
-            Vendedor vendedor = usuarioService.cadastrar(nome, email, senha1, cnpj, "vendedor");
+            if (celular == null || celular.replaceAll("\\D", "").length() < 10
+                    || celular.replaceAll("\\D", "").length() > 11) {
+                mostrarErro("Digite um celular com DDD (10 ou 11 números).");
+                return;
+            }
+            Vendedor vendedor = usuarioService.cadastrarVendedor(nome, email, senha1, cnpj, celular);
             LojaSignupController controller = Navegador.abrirPagina(event, "/fxml/loja/LojaSignup.fxml");
             controller.setVendedor(vendedor);
         }

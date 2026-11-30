@@ -51,7 +51,7 @@ public class UsuarioSignupController {
             return;
         }
         try {
-            usuarioService.cadastrar(nome, email, senha1, cpf, "comprador");
+            usuarioService.cadastrarComprador(nome, email, senha1, cpf);
         }
         catch (Exception e){
             if (e instanceof EmailJaCadastradoException){

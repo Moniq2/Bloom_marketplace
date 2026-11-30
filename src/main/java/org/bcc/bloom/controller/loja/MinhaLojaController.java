@@ -3,6 +3,7 @@ package org.bcc.bloom.controller.loja;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.Parent;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
@@ -13,7 +14,6 @@ import javafx.scene.image.ImageView;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.scene.shape.Circle;
 import org.bcc.bloom.controller.produto.CadastroProdutoController;
 import org.bcc.bloom.model.Loja;
 import org.bcc.bloom.model.Produto;
@@ -45,16 +45,7 @@ public class MinhaLojaController {
     private ImageView imagemCapa;
 
     @FXML
-    private ImageView imagemLogo;
-
-    @FXML
     private Label rotuloNomeLoja;
-
-    @FXML
-    private Label rotuloCategoria;
-
-    @FXML
-    private Label rotuloNota;
 
     @FXML
     private Label rotuloStatus;
@@ -86,7 +77,11 @@ public class MinhaLojaController {
 
     @FXML
     public void initialize() {
+        imagemCapa.setManaged(false);
         imagemCapa.fitWidthProperty().bind(containerCapa.widthProperty());
+        imagemCapa.fitHeightProperty().bind(containerCapa.heightProperty());
+        containerCapa.widthProperty().addListener((observable, anterior, atual) -> atualizarRecorteCapa());
+        containerCapa.heightProperty().addListener((observable, anterior, atual) -> atualizarRecorteCapa());
         carregarLojaDoVendedor();
         atualizarTela();
     }
@@ -125,19 +120,43 @@ public class MinhaLojaController {
 
     private void preencherCabecalho() {
         rotuloNomeLoja.setText(lojaDoVendedor.getNome());
-        rotuloCategoria.setText("Categoria não informada");
-        rotuloNota.setText("Sem avaliações");
-        rotuloStatus.setText("Status não informado");
+        rotuloStatus.setText("Aberta");
         byte[] capa = lojaDoVendedor.getCapa();
         if (capa != null && capa.length > 0) {
             Image imagem = new Image(new ByteArrayInputStream(capa));
             imagemCapa.setImage(imagem);
-            imagemLogo.setImage(imagem);
         } else {
             imagemCapa.setImage(null);
-            imagemLogo.setImage(null);
         }
-        imagemLogo.setClip(new Circle(34, 34, 34));
+        atualizarRecorteCapa();
+    }
+
+    private void atualizarRecorteCapa() {
+        Image imagem = imagemCapa.getImage();
+        double larguraAlvo = containerCapa.getWidth();
+        double alturaAlvo = containerCapa.getHeight();
+        if (imagem == null || imagem.getWidth() <= 0 || imagem.getHeight() <= 0
+                || larguraAlvo <= 0 || alturaAlvo <= 0) {
+            imagemCapa.setViewport(null);
+            return;
+        }
+
+        double proporcaoAlvo = larguraAlvo / alturaAlvo;
+        double proporcaoImagem = imagem.getWidth() / imagem.getHeight();
+        double larguraRecorte = imagem.getWidth();
+        double alturaRecorte = imagem.getHeight();
+        double x = 0;
+        double y = 0;
+
+        if (proporcaoImagem > proporcaoAlvo) {
+            larguraRecorte = imagem.getHeight() * proporcaoAlvo;
+            x = (imagem.getWidth() - larguraRecorte) / 2;
+        } else {
+            alturaRecorte = imagem.getWidth() / proporcaoAlvo;
+            y = (imagem.getHeight() - alturaRecorte) / 2;
+        }
+
+        imagemCapa.setViewport(new Rectangle2D(x, y, larguraRecorte, alturaRecorte));
     }
 
     private void mostrarProdutos() {

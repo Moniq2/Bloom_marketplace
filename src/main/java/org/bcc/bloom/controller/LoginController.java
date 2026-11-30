@@ -17,7 +17,7 @@ import org.bcc.bloom.util.Navegador;
 public class LoginController {
     private UsuarioService usuarioService = new UsuarioService();
 
-    public LoginController() {};
+    public LoginController() {}
     public LoginController(UsuarioService usuarioService) {
         this.usuarioService = usuarioService;
     }
@@ -36,6 +36,7 @@ public class LoginController {
         campoEmail.setText("usuario@gmail.com");
         campoSenha.setText("Abacaxi@123");
     }
+
     @FXML
     private void aoClicarEntrar(ActionEvent event) {
         String email = campoEmail.getText().trim();

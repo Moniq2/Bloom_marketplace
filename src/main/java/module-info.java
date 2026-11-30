@@ -9,6 +9,7 @@ module bloom {
     requires org.kordamp.bootstrapfx.core;
     requires mysql.connector.j;
     requires jbcrypt;
+    requires java.desktop;
 
     opens org.bcc.bloom to javafx.fxml;
 

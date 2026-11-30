@@ -5,6 +5,7 @@ import org.bcc.bloom.exception.RecursoNaoEncontradoException;
 import org.bcc.bloom.exception.ValorInvalidoException;
 import org.bcc.bloom.model.Categoria;
 import org.bcc.bloom.model.Produto;
+import org.bcc.bloom.model.UnidadeMedida;
 
 import java.sql.*;
 import java.text.Normalizer;
@@ -15,21 +16,23 @@ import java.util.Locale;
 
 public class ProdutoDAOImpl implements ProdutoDAO  {
 
-    private static final String COLUNAS = "id, nome, descricao, estoque, preco, categoria, imagem";
+    private static final String COLUNAS = "id, nome, descricao, estoque, preco_por_medida, unidade_medida, categoria, imagem, "
+            + "(SELECT l.nome FROM loja l WHERE l.id = produto.loja_id) AS loja_nome";
 
     public void salvar(Produto produto, long lojaId) {
-        String sql = "INSERT INTO produto (nome, descricao, estoque, preco, categoria, imagem, loja_id) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO produto (nome, descricao, estoque, preco_por_medida, unidade_medida, categoria, imagem, loja_id) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
 
             pstmt.setString(1, produto.getNome());
             pstmt.setString(2, produto.getDescricao());
             pstmt.setInt(3, produto.getEstoque());
-            pstmt.setDouble(4, produto.getPreco());
-            pstmt.setString(5, categoriaParaBanco(produto.getCategoria()));
-            pstmt.setBytes(6, produto.getImagemBytes());
-            pstmt.setLong(7, lojaId);
+            pstmt.setDouble(4, produto.getPrecoPorMedida());
+            pstmt.setString(5, produto.getUnidadeMedida().getValorBanco());
+            pstmt.setString(6, categoriaParaBanco(produto.getCategoria()));
+            pstmt.setBytes(7, produto.getImagemBytes());
+            pstmt.setLong(8, lojaId);
 
             pstmt.executeUpdate();
 
@@ -78,6 +81,29 @@ public class ProdutoDAOImpl implements ProdutoDAO  {
             }
         } catch (SQLException e) {
             throw new ErroBancoDadosException("Erro ao listar os produtos paginados: " + e.getMessage());
+        }
+        return produtos;
+    }
+
+    @Override
+    public List<Produto> buscarPorTexto(String texto, int pagina, int tamanho) {
+        validarPagina(pagina, tamanho);
+        String sql = "SELECT " + COLUNAS + " FROM produto "
+                + "WHERE LOWER(nome) LIKE LOWER(?) OR LOWER(COALESCE(descricao, '')) LIKE LOWER(?) "
+                + "ORDER BY id LIMIT ? OFFSET ?";
+        List<Produto> produtos = new ArrayList<>();
+        String termo = "%" + texto.trim() + "%";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setString(1, termo);
+            pstmt.setString(2, termo);
+            pstmt.setInt(3, tamanho);
+            pstmt.setInt(4, pagina * tamanho);
+            try (ResultSet rs = pstmt.executeQuery()) {
+                while (rs.next()) produtos.add(converter(rs));
+            }
+        } catch (SQLException e) {
+            throw new ErroBancoDadosException("Erro ao buscar produtos no catálogo: " + e.getMessage());
         }
         return produtos;
     }
@@ -142,6 +168,23 @@ public class ProdutoDAOImpl implements ProdutoDAO  {
         }
     }
 
+    @Override
+    public int contarPorTexto(String texto) {
+        String sql = "SELECT COUNT(*) AS total FROM produto "
+                + "WHERE LOWER(nome) LIKE LOWER(?) OR LOWER(COALESCE(descricao, '')) LIKE LOWER(?)";
+        String termo = "%" + texto.trim() + "%";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setString(1, termo);
+            pstmt.setString(2, termo);
+            try (ResultSet rs = pstmt.executeQuery()) {
+                return rs.next() ? rs.getInt("total") : 0;
+            }
+        } catch (SQLException e) {
+            throw new ErroBancoDadosException("Erro ao contar resultados da busca: " + e.getMessage());
+        }
+    }
+
     public int contarPorLoja(Long lojaId) {
         String sql = "SELECT COUNT(*) AS total FROM produto WHERE loja_id = ?";
         try (Connection conn = DatabaseConnection.getConnection();
@@ -157,17 +200,18 @@ public class ProdutoDAOImpl implements ProdutoDAO  {
     }
 
     public void atualizar(Produto produto) {
-        String sql = "UPDATE produto SET nome = ?, descricao = ?, estoque = ?, preco = ?, categoria = ?, imagem = ? WHERE id = ?";
+        String sql = "UPDATE produto SET nome = ?, descricao = ?, estoque = ?, preco_por_medida = ?, unidade_medida = ?, categoria = ?, imagem = ? WHERE id = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setString(1, produto.getNome());
             pstmt.setString(2, produto.getDescricao());
             pstmt.setInt(3, produto.getEstoque());
-            pstmt.setDouble(4, produto.getPreco());
-            pstmt.setString(5, categoriaParaBanco(produto.getCategoria()));
-            pstmt.setBytes(6, produto.getImagemBytes());
-            pstmt.setLong(7, produto.getId());
+            pstmt.setDouble(4, produto.getPrecoPorMedida());
+            pstmt.setString(5, produto.getUnidadeMedida().getValorBanco());
+            pstmt.setString(6, categoriaParaBanco(produto.getCategoria()));
+            pstmt.setBytes(7, produto.getImagemBytes());
+            pstmt.setLong(8, produto.getId());
 
             exigirAlgumaLinha(pstmt.executeUpdate(), produto.getId());
         } catch (SQLException e) {
@@ -244,10 +288,12 @@ public class ProdutoDAOImpl implements ProdutoDAO  {
                 rs.getString("nome"),
                 rs.getString("descricao"),
                 rs.getInt("estoque"),
-                rs.getDouble("preco"),
+                rs.getDouble("preco_por_medida"),
+                UnidadeMedida.fromBanco(rs.getString("unidade_medida")),
                 categoriaDoBanco(rs.getString("categoria")),
                 rs.getBytes("imagem"));
         produto.setId(rs.getLong("id"));
+        produto.setNomeLoja(rs.getString("loja_nome"));
         return produto;
     }
 

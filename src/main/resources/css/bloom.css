@@ -296,6 +296,20 @@
     -fx-padding: 18;
 }
 
+.tela-finalizacao {
+    -fx-background-color: #F7F1E3;
+    -fx-background: #F7F1E3;
+    -fx-border-color: transparent;
+}
+
+.tela-finalizacao > .viewport {
+    -fx-background-color: #F7F1E3;
+}
+
+.conteudo-finalizacao {
+    -fx-background-color: #F7F1E3;
+}
+
 .botao-cupom {
     -fx-background-color: transparent;
     -fx-border-color: #5B7B3A;

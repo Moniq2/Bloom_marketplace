@@ -7,6 +7,7 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import org.bcc.bloom.dto.CarrinhoDTO;
@@ -16,11 +17,16 @@ import org.bcc.bloom.model.Produto;
 import org.bcc.bloom.service.CarrinhoService;
 import org.bcc.bloom.service.ItemService;
 import org.bcc.bloom.service.ProdutoService;
+import org.bcc.bloom.util.Toast;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 public class CatalogoController {
+
+    private static final Logger LOGGER = Logger.getLogger(CatalogoController.class.getName());
 
     @FXML
     private ScrollPane rolagem;
@@ -30,6 +36,9 @@ public class CatalogoController {
 
     @FXML
     private Label rotuloSemProdutos;
+
+    @FXML
+    private TextField campoBusca;
 
     @FXML
     private HBox barraPaginacao;
@@ -49,6 +58,8 @@ public class CatalogoController {
 
     private int totalPaginas = 1;
 
+    private String buscaAtual = "";
+
     private final ProdutoService produtoService = new ProdutoService();
     private final CarrinhoService carrinhoService = new CarrinhoService();
     private final ItemService itemService = new ItemService();
@@ -60,16 +71,21 @@ public class CatalogoController {
 
     @FXML
     public void initialize() {
+        campoBusca.setOnAction(event -> pesquisar());
         carregarPagina();
     }
 
     private void carregarPagina() {
         painelProdutos.getChildren().clear();
         try {
-            totalPaginas = Math.max(1, produtoService.totalDePaginas(PRODUTOS_POR_PAGINA));
+            int totalProdutos = produtoService.contarPorTexto(buscaAtual);
+            totalPaginas = Math.max(1, (totalProdutos + PRODUTOS_POR_PAGINA - 1) / PRODUTOS_POR_PAGINA);
             paginaAtual = Math.min(paginaAtual, totalPaginas - 1);
-            List<Produto> produtos = produtoService.listarProdutos(paginaAtual, PRODUTOS_POR_PAGINA);
+            List<Produto> produtos = produtoService.buscarPorTexto(buscaAtual, paginaAtual, PRODUTOS_POR_PAGINA);
             boolean vazio = produtos.isEmpty();
+            rotuloSemProdutos.setText(buscaAtual.isBlank()
+                    ? "Nenhum produto disponível."
+                    : "Nenhum produto encontrado para essa busca.");
             rotuloSemProdutos.setVisible(vazio);
             rotuloSemProdutos.setManaged(vazio);
             barraPaginacao.setVisible(!vazio);
@@ -86,6 +102,23 @@ public class CatalogoController {
             barraPaginacao.setVisible(false);
             barraPaginacao.setManaged(false);
         }
+    }
+
+    @FXML
+    private void aoClicarBuscar() {
+        pesquisar();
+    }
+
+    @FXML
+    private void aoClicarLimparBusca() {
+        campoBusca.clear();
+        pesquisar();
+    }
+
+    private void pesquisar() {
+        buscaAtual = campoBusca.getText() == null ? "" : campoBusca.getText().trim();
+        paginaAtual = 0;
+        carregarPagina();
     }
 
     private void adicionarCardProduto(Produto produto) {
@@ -123,14 +156,15 @@ public class CatalogoController {
                             return;
                         }
                         itemService.atualizar(item.getId(), novaQuantidade);
-                        mostrarAlerta(Alert.AlertType.INFORMATION, "Carrinho", produto.getNome() + " foi adicionado ao carrinho.");
+                        Toast.sucesso(painelProdutos, produto.getNome() + " foi adicionado ao carrinho.");
                         return;
                     }
                 }
             }
             itemService.criar(carrinhoId, produto.getId(), 1);
-            mostrarAlerta(Alert.AlertType.INFORMATION, "Carrinho", produto.getNome() + " foi adicionado ao carrinho.");
+            Toast.sucesso(painelProdutos, produto.getNome() + " foi adicionado ao carrinho.");
         } catch (RuntimeException e) {
+            LOGGER.log(Level.SEVERE, "Falha ao adicionar produto " + produto.getId() + " ao carrinho.", e);
             mostrarAlerta(Alert.AlertType.ERROR, "Carrinho", mensagemErro(e));
         }
     }

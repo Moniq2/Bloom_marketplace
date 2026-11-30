@@ -33,8 +33,8 @@ public class ItemDAOImpl implements ItemDAO {
         }
 
         String sql = "INSERT INTO item "
-                + "(produto_id, quantidade, container_id, tipo_container, valor_unitario) "
-                + "VALUES (?, ?, ?, 'CARRINHO', ?)";
+                + "(produto_id, quantidade, container_id, valor_unitario) "
+                + "VALUES (?, ?, ?, ?)";
 
         try (Connection con = DatabaseConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(
@@ -63,8 +63,7 @@ public class ItemDAOImpl implements ItemDAO {
     ) throws SQLException {
 
         String sql = "SELECT id, produto_id, quantidade, valor_unitario "
-                + "FROM item WHERE container_id = ? "
-                + "AND tipo_container = 'CARRINHO' ORDER BY id";
+                + "FROM item WHERE container_id = ? ORDER BY id";
 
         List<ItemRegistro> itens = new ArrayList<>();
 
@@ -148,8 +147,7 @@ public class ItemDAOImpl implements ItemDAO {
     @Override
     public void esvaziarCarrinho(long carrinhoId) throws SQLException {
 
-        String sql = "DELETE FROM item "
-                + "WHERE container_id = ? AND tipo_container = 'CARRINHO'";
+        String sql = "DELETE FROM item WHERE container_id = ?";
 
         try (Connection con = DatabaseConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {

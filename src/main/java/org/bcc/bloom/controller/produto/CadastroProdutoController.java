@@ -15,15 +15,17 @@ import org.bcc.bloom.controller.vendedor.MainVendedorController;
 import org.bcc.bloom.model.Categoria;
 import org.bcc.bloom.model.Loja;
 import org.bcc.bloom.model.Produto;
+import org.bcc.bloom.model.UnidadeMedida;
 import org.bcc.bloom.model.Vendedor;
 import org.bcc.bloom.service.ProdutoService;
 import org.bcc.bloom.util.Navegador;
+import org.bcc.bloom.util.ImagemProduto;
+import org.bcc.bloom.util.CompressorImagem;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.nio.file.Files;
 import java.text.Normalizer;
 import java.util.Locale;
 
@@ -40,6 +42,8 @@ public class CadastroProdutoController {
     private TextField campoNome;
     @FXML
     private ComboBox<String> campoCategoria;
+    @FXML
+    private ComboBox<UnidadeMedida> campoUnidadeMedida;
     @FXML
     private TextField campoPreco;
     @FXML
@@ -62,7 +66,10 @@ public class CadastroProdutoController {
 
     @FXML
     private void initialize() {
+        ImagemProduto.arredondar(imagemProduto, 120, 120, 12);
         campoCategoria.getItems().setAll("frutas", "verduras", "ervas", "grãos", "legumes");
+        campoUnidadeMedida.getItems().setAll(UnidadeMedida.values());
+        campoUnidadeMedida.setValue(UnidadeMedida.KG);
         campoDescricao.textProperty().addListener((observable, anterior, atual) -> atualizarContador(atual));
         esconderErro();
         atualizarContador(campoDescricao.getText());
@@ -83,7 +90,10 @@ public class CadastroProdutoController {
         botaoSalvar.setText("Salvar alterações");
         campoNome.setText(produto.getNome());
         campoCategoria.setValue(produto.getCategoria() == null ? null : categoriaParaFormulario(produto.getCategoria()));
-        campoPreco.setText(String.format(Locale.forLanguageTag("pt-BR"), "%.2f", produto.getPreco()));
+        campoPreco.setText(String.format(Locale.forLanguageTag("pt-BR"), "%.2f", produto.getPrecoPorMedida()));
+        campoUnidadeMedida.setValue(produto.getUnidadeMedida() == null
+                ? UnidadeMedida.KG
+                : produto.getUnidadeMedida());
         campoEstoque.setText(String.valueOf(produto.getEstoque()));
         campoDescricao.setText(produto.getDescricao());
         imagemSelecionada = produto.getImagemBytes();
@@ -103,7 +113,7 @@ public class CadastroProdutoController {
             return;
         }
         try {
-            imagemSelecionada = Files.readAllBytes(arquivo.toPath());
+            imagemSelecionada = CompressorImagem.comprimirProduto(arquivo);
             atualizarImagem();
             esconderErro();
         } catch (IOException e) {
@@ -134,6 +144,10 @@ public class CadastroProdutoController {
             mostrarErro("Selecione uma categoria.");
             return;
         }
+        if (campoUnidadeMedida.getValue() == null) {
+            mostrarErro("Selecione a unidade de medida.");
+            return;
+        }
 
         double preco;
         int estoque;
@@ -156,15 +170,18 @@ public class CadastroProdutoController {
         try {
             Categoria categoria = categoriaDoFormulario(campoCategoria.getValue());
             if (produto == null) {
-                produtoService.cadastrarProduto(loja, nome, descricao, estoque, preco, categoria, imagemSelecionada);
+                produtoService.cadastrarProduto(loja, nome, descricao, estoque, preco,
+                        campoUnidadeMedida.getValue(), categoria, imagemSelecionada);
             } else {
-                Produto atualizado = new Produto(nome, descricao, estoque, preco, categoria, imagemSelecionada);
+                Produto atualizado = new Produto(nome, descricao, estoque, preco,
+                        campoUnidadeMedida.getValue(), categoria, imagemSelecionada);
                 atualizado.setId(produto.getId());
                 produtoService.atualizar(atualizado);
                 produto.setNome(atualizado.getNome());
                 produto.setDescricao(atualizado.getDescricao());
                 produto.setEstoque(atualizado.getEstoque());
-                produto.setPreco(atualizado.getPreco());
+                produto.setPrecoPorMedida(atualizado.getPrecoPorMedida());
+                produto.setUnidadeMedida(atualizado.getUnidadeMedida());
                 produto.setCategoria(atualizado.getCategoria());
                 produto.setImagem(atualizado.getImagemBytes());
             }
@@ -228,7 +245,8 @@ public class CadastroProdutoController {
         boolean semImagem = imagemSelecionada == null || imagemSelecionada.length == 0;
         rotuloSemImagem.setVisible(semImagem);
         rotuloSemImagem.setManaged(semImagem);
-        imagemProduto.setImage(semImagem ? null : new Image(new ByteArrayInputStream(imagemSelecionada)));
+        Image imagem = semImagem ? null : new Image(new ByteArrayInputStream(imagemSelecionada));
+        ImagemProduto.preencherRecortando(imagemProduto, imagem, 120, 120);
     }
 
     private void mostrarErro(String mensagem) {

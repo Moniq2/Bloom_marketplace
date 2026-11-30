@@ -19,7 +19,7 @@
         </padding>
 
         <Label fx:id="rotuloNome" text="Produto" styleClass="catalogo-nome"/>
-        <Label fx:id="rotuloPreco" text="R$ 0,00 / un" styleClass="catalogo-preco"/>
+        <Label fx:id="rotuloPreco" text="R$ 0,00 / kg" styleClass="catalogo-preco"/>
         <Label fx:id="rotuloLoja" text="Nome da loja" styleClass="catalogo-loja"/>
 
         <Button fx:id="botaoAdicionar" text="Adicionar" onAction="#aoClicarAdicionar"

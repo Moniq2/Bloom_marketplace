@@ -57,14 +57,14 @@ public class CompraService {
             );
         }
 
-        if (!Double.isFinite(produto.getPreco())
-                || produto.getPreco() < 0) {
+        if (!Double.isFinite(produto.getPrecoPorMedida())
+                || produto.getPrecoPorMedida() < 0) {
             throw new ValorInvalidoException(
                     "O preço do produto é inválido."
             );
         }
 
-        BigDecimal valorTotal = BigDecimal.valueOf(produto.getPreco())
+        BigDecimal valorTotal = BigDecimal.valueOf(produto.getPrecoPorMedida())
                 .multiply(BigDecimal.valueOf(quantidade))
                 .setScale(2, java.math.RoundingMode.HALF_UP);
 

@@ -48,11 +48,15 @@
                 <Label styleClass="rotulo" text="Categoria" />
                 <ComboBox fx:id="campoCategoria" maxWidth="Infinity" promptText="Selecione a categoria" styleClass="combo-campo" />
 
-                <!-- Preco (decimal) e estoque (inteiro) lado a lado -->
+                <!-- Valor por medida, unidade e estoque -->
                 <HBox spacing="16">
                     <VBox spacing="6" HBox.hgrow="ALWAYS">
-                        <Label styleClass="rotulo" text="Preço (R$)" />
+                        <Label styleClass="rotulo" text="Valor por medida (R$)" />
                         <TextField fx:id="campoPreco" promptText="0,00" styleClass="campo" />
+                    </VBox>
+                    <VBox spacing="6" HBox.hgrow="ALWAYS">
+                        <Label styleClass="rotulo" text="Unidade de medida" />
+                        <ComboBox fx:id="campoUnidadeMedida" maxWidth="Infinity" promptText="Unidade" styleClass="combo-campo" />
                     </VBox>
                     <VBox spacing="6" HBox.hgrow="ALWAYS">
                         <Label styleClass="rotulo" text="Estoque" />

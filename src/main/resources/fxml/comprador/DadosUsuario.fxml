@@ -48,9 +48,8 @@
                 <Label styleClass="rotulo" text="E-mail" />
                 <TextField fx:id="campoEmail" editable="false" styleClass="campo" />
 
-                <!-- CPF fica sempre so para leitura -->
                 <Label styleClass="rotulo" text="CPF" />
-                <TextField fx:id="campoCpf" editable="false" styleClass="campo" />
+                <TextField fx:id="campoCpf" editable="false" promptText="123.456.789-00" styleClass="campo" />
 
                 <Label styleClass="rotulo" text="Endereço" />
                 <TextField fx:id="campoEndereco" editable="false" styleClass="campo" />

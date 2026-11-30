@@ -5,6 +5,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.image.ImageView;
 import org.bcc.bloom.model.Produto;
+import org.bcc.bloom.util.ImagemProduto;
 
 import java.util.Locale;
 import java.util.function.Consumer;
@@ -32,11 +33,18 @@ public class CardProdutoCatalogoController {
 
     private Consumer<Produto> acaoAdicionar;
 
+    @FXML
+    private void initialize() {
+        ImagemProduto.arredondarTopo(imagemProduto, 190, 92, 14);
+    }
+
     public void definirDados(Produto produto) {
         this.produto = produto;
-        imagemProduto.setImage(produto.getImagem());
+        definirNomeLoja(produto.getNomeLoja());
+        ImagemProduto.preencherRecortando(imagemProduto, produto.getImagem(), 190, 92);
         rotuloNome.setText(produto.getNome());
-        rotuloPreco.setText(String.format(Locale.forLanguageTag("pt-BR"), "R$ %.2f / un", produto.getPreco()));
+        rotuloPreco.setText(String.format(Locale.forLanguageTag("pt-BR"), "R$ %.2f / %s",
+                produto.getPrecoPorMedida(), produto.getUnidadeMedida()));
         rotuloLoja.setText("Loja não informada");
         boolean semEstoque = produto.getEstoque() <= 0;
         botaoAdicionar.setDisable(semEstoque);

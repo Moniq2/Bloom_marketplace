@@ -22,7 +22,6 @@ import org.bcc.bloom.service.ProdutoService;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -31,13 +30,12 @@ import java.util.Set;
 public class PedidosVendedorController {
     private static final int PEDIDOS_POR_VEZ = 5;
     private static final int COMPRADORES_POR_PAGINA = 100;
-    private static final Map<String, String> STATUS_DA_SESSAO = new HashMap<>();
     private static final Map<String, String> STATUS_POR_FILTRO = Map.of(
-            "PEDIDO_FEITO", "Pedido feito",
-            "EM_PREPARO", "Em preparo",
-            "A_CAMINHO", "A caminho",
-            "ENTREGUE", "Entregue",
-            "CANCELADO", "Cancelado"
+            "PREPARANDO", "preparando",
+            "PRONTO", "pronto",
+            "SAIU_PARA_ENTREGA", "saiu para entrega",
+            "RECEBIDO", "recebido",
+            "CANCELADO", "cancelado"
     );
 
     @FXML private ScrollPane rolagem;
@@ -106,9 +104,11 @@ public class PedidosVendedorController {
                                 .filter(produto -> produto.getId() != null && idsProdutosDaLoja.contains(produto.getId()))
                                 .toList();
                         if (!produtosDaLoja.isEmpty()) {
-                            double totalDaLoja = produtosDaLoja.stream().mapToDouble(Produto::getPreco).sum();
+                            double totalDaLoja = produtosDaLoja.stream().mapToDouble(Produto::getPrecoPorMedida).sum();
                             Pedido pedidoDaLoja = new Pedido(pedido.getId(), comprador, totalDaLoja,
                                     new ArrayList<>(produtosDaLoja));
+                            pedidoDaLoja.setStatus(pedido.getStatus());
+                            pedidoDaLoja.setData(pedido.getData());
                             pedidos.add(new PedidoDaLoja(pedidoDaLoja, comprador, produtosDaLoja));
                         }
                     }
@@ -183,19 +183,22 @@ public class PedidosVendedorController {
         rolagem.setVvalue(0);
     }
 
-    public void atualizarStatus(Pedido pedido, String status) {
+    public boolean atualizarStatus(Pedido pedido, String status) {
         if (vendedor == null || vendedor.getLoja() == null || vendedor.getLoja().getId() == null) {
-            return;
+            return false;
         }
-        STATUS_DA_SESSAO.put(chaveStatus(pedido), status);
+        try {
+            pedidoService.atualizarStatus(pedido.getId(), vendedor.getLoja().getId(), status);
+            pedido.setStatus(status);
+            return true;
+        } catch (RuntimeException e) {
+            mostrarAlerta(Alert.AlertType.ERROR, "Status do pedido", mensagemErro(e));
+            return false;
+        }
     }
 
     private String buscarStatus(Pedido pedido) {
-        return STATUS_DA_SESSAO.getOrDefault(chaveStatus(pedido), "Pedido feito");
-    }
-
-    private String chaveStatus(Pedido pedido) {
-        return vendedor.getLoja().getId() + ":" + pedido.getId();
+        return pedido.getStatus() == null ? "preparando" : pedido.getStatus();
     }
 
     private void mostrarAlerta(Alert.AlertType tipo, String titulo, String mensagem) {

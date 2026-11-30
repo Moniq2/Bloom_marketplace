@@ -19,7 +19,7 @@ public class VendedorDAOImpl implements VendedorDAO {
 
     @Override
     public void salvarVendedor(Vendedor vendedor) {
-        String sql = "INSERT INTO vendedor (nome, email, senha, cnpj, perfil) VALUES (?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO vendedor (nome, email, senha, cnpj, celular, perfil) VALUES (?, ?, ?, ?, ?, ?)";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
 
@@ -27,7 +27,8 @@ public class VendedorDAOImpl implements VendedorDAO {
             pstmt.setString(2, vendedor.getEmail());
             pstmt.setString(3, vendedor.getSenha());
             pstmt.setString(4, vendedor.getCnpj());
-            pstmt.setBytes(5, vendedor.getPerfil());
+            pstmt.setString(5, vendedor.getCelular());
+            pstmt.setBytes(6, vendedor.getPerfil());
 
             pstmt.executeUpdate();
 
@@ -49,6 +50,12 @@ public class VendedorDAOImpl implements VendedorDAO {
     @Override
     public Vendedor buscarPorEmail(String email) {
         return buscarUm("SELECT * FROM vendedor WHERE email = ?", email, "Erro ao buscar vendedor por e-mail: ");
+    }
+
+    @Override
+    public Vendedor buscarPorLojaId(long lojaId) {
+        return buscarUm("SELECT * FROM vendedor WHERE loja_id = ? ORDER BY id LIMIT 1", lojaId,
+                "Erro ao buscar vendedor da loja: ");
     }
 
     @Override
@@ -92,15 +99,16 @@ public class VendedorDAOImpl implements VendedorDAO {
 
     @Override
     public void atualizar(Vendedor vendedor) {
-        String sql = "UPDATE vendedor SET nome = ?, email = ?, cnpj = ?, perfil = ? WHERE id = ?";
+        String sql = "UPDATE vendedor SET nome = ?, email = ?, cnpj = ?, celular = ?, perfil = ? WHERE id = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setString(1, vendedor.getNome());
             pstmt.setString(2, vendedor.getEmail());
             pstmt.setString(3, vendedor.getCnpj());
-            pstmt.setBytes(4, vendedor.getPerfil());
-            pstmt.setLong(5, vendedor.getId());
+            pstmt.setString(4, vendedor.getCelular());
+            pstmt.setBytes(5, vendedor.getPerfil());
+            pstmt.setLong(6, vendedor.getId());
 
             exigirAlgumaLinha(pstmt.executeUpdate(), vendedor.getId());
         } catch (SQLException e) {
@@ -194,6 +202,7 @@ public class VendedorDAOImpl implements VendedorDAO {
                 rs.getString("cnpj"));
         vendedor.setId(rs.getLong("id"));
         vendedor.setPerfil(rs.getBytes("perfil"));
+        vendedor.setCelular(rs.getString("celular"));
         vendedor.setSaldo(rs.getLong("saldo"));
         long lojaId = rs.getLong("loja_id");
         if (!rs.wasNull()) {

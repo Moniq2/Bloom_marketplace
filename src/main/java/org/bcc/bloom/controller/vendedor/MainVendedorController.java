@@ -106,7 +106,6 @@ public class MainVendedorController {
             Parent root = loader.load();
             areaConteudo.getChildren().clear();
             areaConteudo.getChildren().setAll(root);
-            Navegador.maximizarJanela(areaConteudo.getScene());
             return loader.getController();
         }
         catch (IOException e) {

@@ -1,6 +1,9 @@
 package org.bcc.bloom.service;
 
-import org.bcc.bloom.dao.*;
+import org.bcc.bloom.dao.CompradorDAO;
+import org.bcc.bloom.dao.CompradorDAOImpl;
+import org.bcc.bloom.dao.VendedorDAO;
+import org.bcc.bloom.dao.VendedorDAOImpl;
 import org.bcc.bloom.exception.CampoObrigatorioException;
 import org.bcc.bloom.exception.CnpjInvalidoException;
 import org.bcc.bloom.exception.CpfInvalidoException;
@@ -24,7 +27,6 @@ public class UsuarioService {
         String emailLimpo = email == null ? null : email.trim();
         String cpfLimpo = apenasDigitos(cpf);
 
-
         validarDados(nome, emailLimpo, cpfLimpo, senha);
         garantirEmailLivre(emailLimpo);
 
@@ -35,6 +37,10 @@ public class UsuarioService {
     }
 
     public Vendedor cadastrarVendedor(String nome, String email, String senha, String cnpj) {
+        return cadastrarVendedor(nome, email, senha, cnpj, null);
+    }
+
+    public Vendedor cadastrarVendedor(String nome, String email, String senha, String cnpj, String celular) {
         String emailLimpo = email == null ? null : email.trim();
         String cnpjLimpo = apenasDigitos(cnpj);
 
@@ -43,32 +49,10 @@ public class UsuarioService {
 
         String senhaCriptografada = BCrypt.hashpw(senha, BCrypt.gensalt());
         Vendedor vendedor = new Vendedor(nome.trim(), emailLimpo, senhaCriptografada, cnpjLimpo);
+        vendedor.setCelular(apenasDigitos(celular));
         vendedorDAO.salvarVendedor(vendedor);
         return vendedor;
     }
-
-    public Usuario buscarPorId(long id) { return null; }
-
-    public void atualizar(Usuario usuario) {}
-
-    public void remover(long id) {}
-
-
-
-
-    public Vendedor cadastrar(String nome, String email, String senha, String cadastro, String tipo) {
-        if ("Vendedor".equalsIgnoreCase(tipo)) {
-            return cadastrarVendedor(nome, email, senha, cadastro);
-        }
-        if ("Comprador".equalsIgnoreCase(tipo)) {
-            cadastrarComprador(nome, email, senha, cadastro);
-            return null;
-        }
-        throw new ValorInvalidoException("Erro: Tipo de utilizador inválido: " + tipo);
-    }
-
-
-
 
     public Usuario login(String email, String senha) {
         if (email == null || senha == null) {
@@ -108,8 +92,6 @@ public class UsuarioService {
         }
 
         long novoSaldo = usuario.getSaldo() + valor;
-
-
         if (usuario.getId() != null) {
             if (usuario instanceof Comprador) {
                 compradorDAO.atualizarSaldo(usuario.getId(), novoSaldo);
@@ -138,6 +120,14 @@ public class UsuarioService {
             throw new CnpjInvalidoException("Erro: CNPJ inválido.");
         }
         validarSenha(senha);
+    }
+
+    public boolean documentoCpfValido(String cpf) {
+        return cpfValido(apenasDigitos(cpf));
+    }
+
+    public boolean documentoCnpjValido(String cnpj) {
+        return cnpjValido(apenasDigitos(cnpj));
     }
 
     private void exigirCampos(String nome, String email, String documento, String senha, String rotuloDocumento) {

@@ -41,13 +41,9 @@
                             <Insets bottom="14.0" left="20.0" right="20.0" top="10.0" />
                         </padding>
 
-                        <!-- Nome, categoria e nota -->
+                        <!-- Nome da loja -->
                         <VBox spacing="4" HBox.hgrow="ALWAYS">
                             <Label fx:id="nomeLoja" styleClass="titulo-formulario, nome-loja" text="Nome da loja" />
-                            <HBox alignment="CENTER_LEFT" spacing="14">
-                                <Label fx:id="rotuloCategoria" styleClass="subtitulo" text="Categoria" />
-                                <Label fx:id="rotuloNota" styleClass="subtitulo" text="★ 0,0 (0)" />
-                            </HBox>
                         </VBox>
                     </HBox>
 
@@ -63,6 +59,13 @@
                             <Label fx:id="rotuloEntrega" styleClass="chip-info" text="Entrega" />
                         </HBox>
 
+                        <VBox spacing="4" styleClass="cartao-saldo">
+                            <Label styleClass="rotulo" text="Contato da loja" />
+                            <Label fx:id="rotuloContatoNome" styleClass="texto-apoio" text="Vendedor: Não informado" />
+                            <Label fx:id="rotuloContatoTelefone" styleClass="texto-apoio" text="Telefone: Não informado" />
+                            <Label fx:id="rotuloContatoEmail" styleClass="texto-apoio" text="E-mail: Não informado" />
+                        </VBox>
+
                         <!-- As etiquetas (Organico, etc.) sao adicionadas pelo codigo -->
                         <FlowPane fx:id="painelEtiquetas" hgap="6" vgap="6" />
                     </VBox>
@@ -71,6 +74,7 @@
                 <!-- Titulo da secao de produtos -->
                 <HBox alignment="CENTER_LEFT" spacing="10">
                     <Label styleClass="titulo-formulario, titulo-secao" text="Produtos da loja" />
+                    <Label fx:id="rotuloTotalProdutos" styleClass="subtitulo" text="0 produtos" />
                 </HBox>
 
                 <!-- Os cards de produto sao adicionados aqui pelo codigo -->

@@ -15,6 +15,7 @@ import org.bcc.bloom.dao.CompradorDAO;
 import org.bcc.bloom.dao.DAOFactory;
 import org.bcc.bloom.dao.VendedorDAO;
 import org.bcc.bloom.model.Comprador;
+import org.bcc.bloom.service.UsuarioService;
 import org.mindrot.jbcrypt.BCrypt;
 
 import java.util.Locale;
@@ -49,6 +50,7 @@ public class DadosUsuarioController {
 
     private final CompradorDAO compradorDAO;
     private final VendedorDAO vendedorDAO;
+    private final UsuarioService usuarioService = new UsuarioService();
     private Comprador comprador;
 
     public DadosUsuarioController() {
@@ -96,6 +98,7 @@ public class DadosUsuarioController {
         String nome = campoNome.getText() == null ? "" : campoNome.getText().trim();
         String email = campoEmail.getText() == null ? "" : campoEmail.getText().trim();
         String endereco = campoEndereco.getText() == null ? "" : campoEndereco.getText().trim();
+        String cpf = campoCpf.getText() == null ? "" : campoCpf.getText().replaceAll("\\D", "");
 
         if (nome.isBlank() || email.isBlank()) {
             mostrarErro("Preencha o nome e o e-mail.");
@@ -103,6 +106,10 @@ public class DadosUsuarioController {
         }
         if (!email.matches("^[\\w.%+-]+@[\\w.-]+\\.[A-Za-z]{2,}$")) {
             mostrarErro("Digite um e-mail válido.");
+            return;
+        }
+        if (!usuarioService.documentoCpfValido(cpf)) {
+            mostrarErro("Digite um CPF válido.");
             return;
         }
 
@@ -117,7 +124,7 @@ public class DadosUsuarioController {
                 return;
             }
 
-            Comprador dadosAtualizados = new Comprador(nome, email, comprador.getSenha(), comprador.getCpf());
+            Comprador dadosAtualizados = new Comprador(nome, email, comprador.getSenha(), cpf);
             dadosAtualizados.setId(comprador.getId());
             dadosAtualizados.setSaldo(comprador.getSaldo());
             dadosAtualizados.setEndereco(endereco);
@@ -126,6 +133,7 @@ public class DadosUsuarioController {
 
             comprador.setNome(nome);
             comprador.setEmail(email);
+            comprador.setCpf(cpf);
             comprador.setEndereco(endereco);
             preencherCampos();
             definirModoEdicao(false);
@@ -235,7 +243,7 @@ public class DadosUsuarioController {
     private void definirModoEdicao(boolean editando) {
         campoNome.setEditable(editando);
         campoEmail.setEditable(editando);
-        campoCpf.setEditable(false);
+        campoCpf.setEditable(editando);
         campoEndereco.setEditable(editando);
         botaoEditar.setVisible(!editando);
         botaoEditar.setManaged(!editando);

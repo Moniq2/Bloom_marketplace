@@ -27,7 +27,13 @@ public class BloomApplication extends Application {
 
         stage.setTitle("Bloom");
         stage.setScene(cena);
-        stage.setMaximized(true);
+        stage.setWidth(1100);
+        stage.setHeight(720);
+        stage.setMinWidth(900);
+        stage.setMinHeight(560);
+        stage.setMaxWidth(1280);
+        stage.setMaxHeight(850);
+        stage.centerOnScreen();
         stage.show();
     }
 

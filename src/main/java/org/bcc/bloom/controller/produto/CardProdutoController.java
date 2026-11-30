@@ -7,6 +7,7 @@ import javafx.scene.control.Label;
 import javafx.scene.image.ImageView;
 import org.bcc.bloom.controller.loja.MinhaLojaController;
 import org.bcc.bloom.model.Produto;
+import org.bcc.bloom.util.ImagemProduto;
 
 import java.util.Locale;
 
@@ -33,11 +34,17 @@ public class CardProdutoController {
     private Produto produto;
     private MinhaLojaController controladorLoja;
 
+    @FXML
+    private void initialize() {
+        ImagemProduto.arredondarTopo(imagemProduto, 190, 92, 14);
+    }
+
     public void definirDados(Produto produto) {
         this.produto = produto;
-        imagemProduto.setImage(produto.getImagem());
+        ImagemProduto.preencherRecortando(imagemProduto, produto.getImagem(), 190, 92);
         rotuloNome.setText(produto.getNome());
-        rotuloPreco.setText(String.format(Locale.forLanguageTag("pt-BR"), "R$ %.2f / un", produto.getPreco()));
+        rotuloPreco.setText(String.format(Locale.forLanguageTag("pt-BR"), "R$ %.2f / %s",
+                produto.getPrecoPorMedida(), produto.getUnidadeMedida()));
         rotuloEstoque.setText("Estoque: " + produto.getEstoque());
         boolean semEstoque = produto.getEstoque() == 0;
         rotuloStatus.setText(semEstoque ? "Sem estoque" : "Ativo");

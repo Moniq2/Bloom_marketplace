@@ -54,9 +54,9 @@ public class CarrinhoService {
     }
 
     public Long buscarOuCriarParaComprador(Comprador comprador) {
-        if (comprador == null || comprador.getId() == null || comprador.getId() <= 0) {
-            throw new IllegalArgumentException("O comprador precisa estar conectado para usar o carrinho.");
-        }
+//        if (comprador == null || comprador.getId() == null || comprador.getId() <= 0) {
+//            throw new IllegalArgumentException("O comprador precisa estar conectado para usar o carrinho.");
+//        }
 
         Long carrinhoId = comprador.getCarrinho_id();
         if (carrinhoId != null && buscarPorId(carrinhoId) != null) {

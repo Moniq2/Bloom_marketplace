@@ -53,7 +53,7 @@ public class ItemService {
             throw new IllegalArgumentException("Estoque insuficiente.");
         }
 
-        double preco = produto.getPreco();
+        double preco = produto.getPrecoPorMedida();
 
         if (!Double.isFinite(preco) || preco < 0) {
             throw new IllegalArgumentException("Preço do produto inválido.");
@@ -70,7 +70,7 @@ public class ItemService {
             );
         } catch (SQLException e) {
             throw new RuntimeException(
-                    "Erro ao adicionar item ao carrinho.", e
+                    "Erro ao adicionar item ao carrinho: " + e.getMessage(), e
             );
         }
     }

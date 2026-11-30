@@ -9,6 +9,7 @@ public interface VendedorDAO {
     void salvarVendedor(Vendedor vendedor);
     Vendedor buscarPorId(long id);
     Vendedor buscarPorEmail(String email);
+    Vendedor buscarPorLojaId(long lojaId);
     List<Vendedor> listarPaginado(int pagina, int tamanho);
     int contarTotal();
     void atualizar(Vendedor vendedor);

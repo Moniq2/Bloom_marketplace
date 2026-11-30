@@ -13,11 +13,15 @@ public interface ProdutoDAO {
 
     List<Produto> listarPaginado(int pagina, int tamanho);
 
+    List<Produto> buscarPorTexto(String texto, int pagina, int tamanho);
+
     List<Produto> listarPorLoja(Long lojaId, int pagina, int tamanho);
 
     List<Produto> listarPorCategoria(Categoria categoria, int pagina, int tamanho);
 
     int contarTotal();
+
+    int contarPorTexto(String texto);
 
     int contarPorLoja(Long lojaId);
 

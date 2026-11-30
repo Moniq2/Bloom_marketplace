@@ -21,12 +21,12 @@
             <Insets bottom="8" left="8" right="8" top="8" />
         </padding>
 
-        <!-- Banner da loja: capa + logo + informacoes -->
+        <!-- Banner da loja: capa e informacoes -->
         <VBox fx:id="bannerLoja" maxWidth="Infinity" minWidth="0" styleClass="banner-loja">
 
             <!-- Capa -->
             <StackPane fx:id="containerCapa" maxHeight="90" maxWidth="Infinity" minHeight="90" minWidth="0" prefHeight="90" styleClass="capa-loja">
-                <ImageView fx:id="imagemCapa" fitHeight="90" preserveRatio="false" />
+                <ImageView fx:id="imagemCapa" fitHeight="90" preserveRatio="true" />
             </StackPane>
 
             <HBox alignment="BOTTOM_LEFT" maxWidth="Infinity" minWidth="0" spacing="16">
@@ -34,20 +34,10 @@
                     <Insets bottom="16" left="20" right="20" top="0" />
                 </padding>
 
-                <!-- Logo redonda, subindo sobre a capa (margem negativa) -->
-                <StackPane styleClass="moldura-logo">
-                    <HBox.margin>
-                        <Insets top="-38" />
-                    </HBox.margin>
-                    <ImageView fx:id="imagemLogo" fitHeight="68" fitWidth="68" preserveRatio="false" />
-                </StackPane>
-
-                <!-- Nome, categoria, nota e status -->
+                <!-- Nome e status -->
                 <VBox minWidth="0" spacing="4" HBox.hgrow="ALWAYS">
                     <Label fx:id="rotuloNomeLoja" minWidth="0" styleClass="titulo-formulario, nome-loja" text="Nome da loja" wrapText="true" />
                     <HBox alignment="CENTER_LEFT" spacing="14">
-                        <Label fx:id="rotuloCategoria" styleClass="subtitulo" text="Categoria" />
-                        <Label fx:id="rotuloNota" styleClass="subtitulo" text="★ 0,0 (0)" />
                         <Label fx:id="rotuloStatus" styleClass="etiqueta-status" text="Aberta" />
                     </HBox>
                 </VBox>

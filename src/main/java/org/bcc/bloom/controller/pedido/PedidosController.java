@@ -5,6 +5,7 @@ import javafx.fxml.FXMLLoader;
 import javafx.fxml.FXML;
 import javafx.scene.Parent;
 import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
@@ -84,10 +85,18 @@ public class PedidosController {
     }
 
     private List<Pedido> filtrarPedidos() {
-        if ("TODOS".equals(filtroAtual) || "EM_ANDAMENTO".equals(filtroAtual)) {
+        if ("TODOS".equals(filtroAtual)) {
             return new ArrayList<>(pedidos);
         }
-        return new ArrayList<>();
+        String status = switch (filtroAtual) {
+            case "PREPARANDO" -> "preparando";
+            case "PRONTO" -> "pronto";
+            case "SAIU_PARA_ENTREGA" -> "saiu para entrega";
+            case "RECEBIDO" -> "recebido";
+            case "CANCELADO" -> "cancelado";
+            default -> null;
+        };
+        return pedidos.stream().filter(pedido -> status != null && status.equals(pedido.getStatus())).toList();
     }
 
     private void atualizarLista() {
@@ -158,6 +167,20 @@ public class PedidosController {
 
     public void pedirNovamente(Pedido pedido) {
         mostrarAlerta("Pedir novamente", "O pedido não guarda as quantidades originais dos produtos.");
+    }
+
+    public void cancelarPedido(Pedido pedido) {
+        Alert confirmacao = new Alert(Alert.AlertType.CONFIRMATION);
+        confirmacao.setTitle("Cancelar pedido");
+        confirmacao.setHeaderText("Cancelar o pedido #" + pedido.getId() + "?");
+        confirmacao.setContentText("Você pode cancelar enquanto ele estiver em preparo ou pronto.");
+        if (confirmacao.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) return;
+        try {
+            pedidoService.cancelar(pedido.getId(), comprador);
+            mostrarPedidos();
+        } catch (RuntimeException e) {
+            mostrarAlerta("Cancelar pedido", e.getMessage());
+        }
     }
 
     private void mostrarAlerta(String titulo, String mensagem) {

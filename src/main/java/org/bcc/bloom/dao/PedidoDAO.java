@@ -8,9 +8,15 @@ public interface PedidoDAO {
 
     long criar(long compradorId, double valorTotal) throws SQLException;
 
+    long finalizarPedido(long compradorId, long carrinhoId, List<Long> itemIds) throws SQLException;
+
     Pedido buscarPorId(long pedidoId) throws SQLException;
 
     List<Pedido> listarPorComprador(long compradorId) throws SQLException;
+
+    void atualizarStatus(long pedidoId, long lojaId, String status) throws SQLException;
+
+    void cancelar(long pedidoId, long compradorId) throws SQLException;
 
     void remover(long pedidoId) throws SQLException;
 }

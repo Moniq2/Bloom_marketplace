@@ -31,7 +31,7 @@
         </padding>
 
         <Label fx:id="rotuloNome" text="Produto" styleClass="produto-nome"/>
-        <Label fx:id="rotuloPreco" text="R$ 0,00 / un" styleClass="produto-preco"/>
+        <Label fx:id="rotuloPreco" text="R$ 0,00 / kg" styleClass="produto-preco"/>
         <Label fx:id="rotuloEstoque" text="Estoque: 0" styleClass="produto-estoque"/>
         <Label fx:id="rotuloStatus" text="Ativo" styleClass="etiqueta-ativo"/>
     </VBox>

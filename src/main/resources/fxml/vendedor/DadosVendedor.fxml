@@ -53,9 +53,11 @@
                 <Label styleClass="rotulo" text="E-mail" />
                 <TextField fx:id="campoEmail" editable="false" styleClass="campo" />
 
-                <!-- CNPJ fica sempre so para leitura -->
                 <Label styleClass="rotulo" text="CNPJ" />
-                <TextField fx:id="campoCnpj" editable="false" styleClass="campo" />
+                <TextField fx:id="campoCnpj" editable="false" promptText="12.345.678/0001-95" styleClass="campo" />
+
+                <Label styleClass="rotulo" text="Celular" />
+                <TextField fx:id="campoCelular" editable="false" promptText="(11) 99999-9999" styleClass="campo" />
 
                 <Hyperlink onAction="#aoClicarAlterarSenha" styleClass="link-verde" text="Alterar senha" />
 

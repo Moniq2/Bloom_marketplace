@@ -170,9 +170,7 @@ public class CarrinhoDAOImpl implements CarrinhoDAO {
     @Override
     public void excluirCarrinho(long carrinhoId) throws SQLException {
 
-        String sqlItens =
-                "DELETE FROM item " +
-                "WHERE container_id = ? AND tipo_container = 'CARRINHO'";
+        String sqlItens = "DELETE FROM item WHERE container_id = ?";
 
         String sqlCarrinho =
                 "DELETE FROM carrinho WHERE id = ?";

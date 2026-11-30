@@ -19,18 +19,25 @@ import org.bcc.bloom.model.Comprador;
 import org.bcc.bloom.model.Item;
 import org.bcc.bloom.model.Loja;
 import org.bcc.bloom.model.Produto;
+import org.bcc.bloom.model.Vendedor;
+import org.bcc.bloom.dao.DAOFactory;
+import org.bcc.bloom.dao.VendedorDAO;
 import org.bcc.bloom.service.CarrinhoService;
 import org.bcc.bloom.service.ItemService;
 import org.bcc.bloom.service.ProdutoService;
 import org.bcc.bloom.util.Navegador;
+import org.bcc.bloom.util.Toast;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 public class LojaClienteViewController {
 
     private static final int PRODUTOS_POR_PAGINA = 12;
+    private static final Logger LOGGER = Logger.getLogger(LojaClienteViewController.class.getName());
 
     @FXML
     private ScrollPane rolagem;
@@ -41,13 +48,15 @@ public class LojaClienteViewController {
     @FXML
     private Label nomeLoja;
     @FXML
-    private Label rotuloCategoria;
-    @FXML
-    private Label rotuloNota;
-    @FXML
     private Label rotuloDescricao;
     @FXML
     private Label rotuloEntrega;
+    @FXML
+    private Label rotuloContatoNome;
+    @FXML
+    private Label rotuloContatoTelefone;
+    @FXML
+    private Label rotuloContatoEmail;
     @FXML
     private FlowPane painelEtiquetas;
     @FXML
@@ -68,6 +77,7 @@ public class LojaClienteViewController {
     private final ProdutoService produtoService = new ProdutoService();
     private final CarrinhoService carrinhoService = new CarrinhoService();
     private final ItemService itemService = new ItemService();
+    private final VendedorDAO vendedorDAO = DAOFactory.getVendedorDAO();
 
     private Loja loja;
     private Comprador comprador;
@@ -106,20 +116,22 @@ public class LojaClienteViewController {
     private void preencherCabecalho() {
         if (loja == null) {
             nomeLoja.setText("Loja não encontrada");
-            rotuloCategoria.setText("Categoria não informada");
-            rotuloNota.setText("Sem avaliações");
             rotuloDescricao.setText("");
-            rotuloEntrega.setText("Entrega a combinar");
+            rotuloEntrega.setText("Entrega grátis");
+            preencherContato(null);
             imagemCapa.setImage(null);
             atualizarRecorteCapa();
             return;
         }
 
         nomeLoja.setText(valorOuPadrao(loja.getNome(), "Loja"));
-        rotuloCategoria.setText("Categoria não informada");
-        rotuloNota.setText("Sem avaliações");
         rotuloDescricao.setText(valorOuPadrao(loja.getDescricao(), "Esta loja ainda não tem descrição."));
-        rotuloEntrega.setText("Entrega a combinar");
+        rotuloEntrega.setText("Entrega grátis");
+        try {
+            preencherContato(loja.getId() == null ? null : vendedorDAO.buscarPorLojaId(loja.getId()));
+        } catch (RuntimeException e) {
+            preencherContato(null);
+        }
 
         byte[] capa = loja.getCapa();
         Image imagem = capa == null || capa.length == 0
@@ -127,6 +139,25 @@ public class LojaClienteViewController {
                 : new Image(new ByteArrayInputStream(capa));
         imagemCapa.setImage(imagem);
         atualizarRecorteCapa();
+    }
+
+    private void preencherContato(Vendedor vendedor) {
+        rotuloContatoNome.setText("Vendedor: " + valorOuPadrao(vendedor == null ? null : vendedor.getNome(), "Não informado"));
+        rotuloContatoTelefone.setText("Telefone: " + valorOuPadrao(
+                vendedor == null ? null : formatarCelular(vendedor.getCelular()), "Não informado"));
+        rotuloContatoEmail.setText("E-mail: " + valorOuPadrao(vendedor == null ? null : vendedor.getEmail(), "Não informado"));
+    }
+
+    private String formatarCelular(String celular) {
+        if (celular == null) return null;
+        String digitos = celular.replaceAll("\\D", "");
+        if (digitos.length() == 11) {
+            return "(" + digitos.substring(0, 2) + ") " + digitos.substring(2, 7) + "-" + digitos.substring(7);
+        }
+        if (digitos.length() == 10) {
+            return "(" + digitos.substring(0, 2) + ") " + digitos.substring(2, 6) + "-" + digitos.substring(6);
+        }
+        return celular;
     }
 
     private void atualizarRecorteCapa() {
@@ -206,10 +237,6 @@ public class LojaClienteViewController {
     }
 
     public void adicionarAoCarrinho(Produto produto) {
-        if (comprador == null || comprador.getId() == null || produto == null || produto.getId() == null) {
-            mostrarAlerta(Alert.AlertType.ERROR, "Carrinho", "Entre novamente na sua conta para adicionar produtos.");
-            return;
-        }
         if (produto.getEstoque() < 1) {
             mostrarAlerta(Alert.AlertType.ERROR, "Carrinho", "Este produto está sem estoque.");
             return;
@@ -229,17 +256,16 @@ public class LojaClienteViewController {
                             return;
                         }
                         itemService.atualizar(item.getId(), novaQuantidade);
-                        mostrarAlerta(Alert.AlertType.INFORMATION, "Carrinho",
-                                produto.getNome() + " foi adicionado ao carrinho.");
+                        Toast.sucesso(painelProdutos, produto.getNome() + " foi adicionado ao carrinho.");
                         return;
                     }
                 }
             }
 
             itemService.criar(carrinhoId, produto.getId(), 1);
-            mostrarAlerta(Alert.AlertType.INFORMATION, "Carrinho",
-                    produto.getNome() + " foi adicionado ao carrinho.");
+            Toast.sucesso(painelProdutos, produto.getNome() + " foi adicionado ao carrinho.");
         } catch (RuntimeException e) {
+            LOGGER.log(Level.SEVERE, "Falha ao adicionar produto " + produto.getId() + " ao carrinho.", e);
             mostrarAlerta(Alert.AlertType.ERROR, "Carrinho", mensagemErro(e));
         }
     }

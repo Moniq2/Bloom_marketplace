@@ -30,10 +30,10 @@
          <toggleGroup>
             <ToggleGroup fx:id="grupoFiltro" />
          </toggleGroup></ToggleButton>
-        <ToggleButton onAction="#aoClicarFiltro" styleClass="filtro-pedido" text="Novos" toggleGroup="$grupoFiltro" userData="PEDIDO_FEITO" />
-        <ToggleButton onAction="#aoClicarFiltro" styleClass="filtro-pedido" text="Em preparo" toggleGroup="$grupoFiltro" userData="EM_PREPARO" />
-        <ToggleButton onAction="#aoClicarFiltro" styleClass="filtro-pedido" text="A caminho" toggleGroup="$grupoFiltro" userData="A_CAMINHO" />
-        <ToggleButton onAction="#aoClicarFiltro" styleClass="filtro-pedido" text="Entregues" toggleGroup="$grupoFiltro" userData="ENTREGUE" />
+        <ToggleButton onAction="#aoClicarFiltro" styleClass="filtro-pedido" text="Preparando" toggleGroup="$grupoFiltro" userData="PREPARANDO" />
+        <ToggleButton onAction="#aoClicarFiltro" styleClass="filtro-pedido" text="Prontos" toggleGroup="$grupoFiltro" userData="PRONTO" />
+        <ToggleButton onAction="#aoClicarFiltro" styleClass="filtro-pedido" text="Saiu para entrega" toggleGroup="$grupoFiltro" userData="SAIU_PARA_ENTREGA" />
+        <ToggleButton onAction="#aoClicarFiltro" styleClass="filtro-pedido" text="Recebidos" toggleGroup="$grupoFiltro" userData="RECEBIDO" />
         <ToggleButton onAction="#aoClicarFiltro" styleClass="filtro-pedido" text="Cancelados" toggleGroup="$grupoFiltro" userData="CANCELADO" />
     </FlowPane>
 

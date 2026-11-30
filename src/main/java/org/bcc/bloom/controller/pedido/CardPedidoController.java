@@ -8,11 +8,13 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import org.bcc.bloom.model.Pedido;
 import org.bcc.bloom.model.Produto;
+import org.bcc.bloom.util.ImagemProduto;
 
 import javafx.scene.shape.Circle;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.time.format.DateTimeFormatter;
 
 public class CardPedidoController {
 
@@ -70,6 +72,9 @@ public class CardPedidoController {
     @FXML
     private Button botaoPedirNovamente;
 
+    @FXML
+    private Button botaoCancelarPedido;
+
     private Pedido pedido;
 
     private PedidosController controladorPedidos;
@@ -77,15 +82,15 @@ public class CardPedidoController {
     public void definirDados(Pedido pedido) {
         this.pedido = pedido;
         rotuloLoja.setText("Pedido");
-        rotuloNumeroData.setText("Pedido #" + pedido.getId() + " · data indisponível");
+        String data = pedido.getData() == null ? "data não registrada"
+                : pedido.getData().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+        rotuloNumeroData.setText("Pedido #" + pedido.getId() + " · " + data);
         List<Produto> produtos = pedido.getProdutos() == null ? new ArrayList<>() : pedido.getProdutos();
         miniaturas.getChildren().clear();
         for (Produto produto : produtos) {
-            ImageView miniatura = new ImageView(produto.getImagem());
-            miniatura.setFitWidth(34);
-            miniatura.setFitHeight(34);
-            miniatura.setPreserveRatio(false);
-            miniatura.setClip(new Circle(17, 17, 17));
+            ImageView miniatura = new ImageView();
+            ImagemProduto.preencherRecortando(miniatura, produto.getImagem(), 34, 34);
+            ImagemProduto.circular(miniatura, 34, 34);
             miniaturas.getChildren().add(miniatura);
         }
         rotuloResumoItens.setText(produtos.isEmpty() ? "Sem itens" : produtos.get(0).getNome());
@@ -93,18 +98,39 @@ public class CardPedidoController {
         rotuloTotal.setText(String.format(Locale.forLanguageTag("pt-BR"), "R$ %.2f", pedido.getValorTotal()));
         imagemLoja.setImage(null);
         imagemLoja.setClip(new Circle(19, 19, 19));
-        definirStatus();
-        marcarEtapas(1);
+        definirStatus(pedido.getStatus());
     }
 
-    private void definirStatus() {
-        rotuloStatus.setText("Pedido recebido");
+    private void definirStatus(String statusSalvo) {
+        String status = statusSalvo == null ? "preparando" : statusSalvo;
+        rotuloStatus.setText("cancelado".equals(status) ? "Cancelado" : rotuloStatus(status));
         rotuloStatus.getStyleClass().removeAll("etiqueta-pedido-andamento", "etiqueta-pedido-entregue", "etiqueta-pedido-cancelado");
-        rotuloStatus.getStyleClass().add("etiqueta-pedido-andamento");
-        linhaTempo.setVisible(true);
-        linhaTempo.setManaged(true);
+        rotuloStatus.getStyleClass().add("cancelado".equals(status)
+                ? "etiqueta-pedido-cancelado"
+                : "recebido".equals(status) ? "etiqueta-pedido-entregue" : "etiqueta-pedido-andamento");
+        boolean cancelado = "cancelado".equals(status);
+        linhaTempo.setVisible(!cancelado);
+        linhaTempo.setManaged(!cancelado);
+        botaoCancelarPedido.setVisible("preparando".equals(status) || "pronto".equals(status));
+        botaoCancelarPedido.setManaged(botaoCancelarPedido.isVisible());
         botaoPedirNovamente.setVisible(false);
         botaoPedirNovamente.setManaged(false);
+        int etapa = switch (status) {
+            case "pronto" -> 2;
+            case "saiu para entrega" -> 3;
+            case "recebido" -> 4;
+            default -> 1;
+        };
+        marcarEtapas(etapa);
+    }
+
+    private String rotuloStatus(String status) {
+        return switch (status) {
+            case "pronto" -> "Pronto";
+            case "saiu para entrega" -> "Saiu para entrega";
+            case "recebido" -> "Recebido";
+            default -> "Preparando";
+        };
     }
 
     private void marcarEtapas(int etapaAtual) {
@@ -146,6 +172,13 @@ public class CardPedidoController {
     private void aoClicarPedirNovamente() {
         if (controladorPedidos != null && pedido != null) {
             controladorPedidos.pedirNovamente(pedido);
+        }
+    }
+
+    @FXML
+    private void aoClicarCancelarPedido() {
+        if (controladorPedidos != null && pedido != null) {
+            controladorPedidos.cancelarPedido(pedido);
         }
     }
 }

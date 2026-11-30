@@ -73,6 +73,18 @@ public class PedidoService {
         }
     }
 
+    public long finalizarPedido(Comprador comprador, long carrinhoId, List<Long> itemIds) {
+        if (comprador == null || comprador.getId() == null || comprador.getId() <= 0
+                || carrinhoId <= 0 || itemIds == null || itemIds.isEmpty()) {
+            throw new ValorInvalidoException("Comprador ou carrinho invÃ¡lido.");
+        }
+        try {
+            return pedidoDAO.finalizarPedido(comprador.getId(), carrinhoId, itemIds);
+        } catch (SQLException e) {
+            throw new RuntimeException("NÃ£o foi possÃ­vel registrar o pedido: " + e.getMessage(), e);
+        }
+    }
+
     public Pedido buscarPorId(long id) {
 
         if (id <= 0) {
@@ -116,6 +128,28 @@ public class PedidoService {
                     "Não foi possível listar os pedidos.",
                     e
             );
+        }
+    }
+
+    public void atualizarStatus(long pedidoId, long lojaId, String status) {
+        if (pedidoId <= 0 || lojaId <= 0 || status == null) {
+            throw new ValorInvalidoException("Pedido, loja e status sÃ£o obrigatÃ³rios.");
+        }
+        try {
+            pedidoDAO.atualizarStatus(pedidoId, lojaId, status);
+        } catch (SQLException e) {
+            throw new RuntimeException("NÃ£o foi possÃ­vel atualizar o status: " + e.getMessage(), e);
+        }
+    }
+
+    public void cancelar(long pedidoId, Comprador comprador) {
+        if (pedidoId <= 0 || comprador == null || comprador.getId() == null || comprador.getId() <= 0) {
+            throw new ValorInvalidoException("Pedido e comprador sÃ£o obrigatÃ³rios.");
+        }
+        try {
+            pedidoDAO.cancelar(pedidoId, comprador.getId());
+        } catch (SQLException e) {
+            throw new RuntimeException("NÃ£o foi possÃ­vel cancelar o pedido: " + e.getMessage(), e);
         }
     }
 

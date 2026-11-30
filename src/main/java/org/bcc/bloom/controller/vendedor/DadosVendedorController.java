@@ -18,6 +18,7 @@ import org.bcc.bloom.dao.CompradorDAO;
 import org.bcc.bloom.dao.DAOFactory;
 import org.bcc.bloom.dao.VendedorDAO;
 import org.bcc.bloom.model.Vendedor;
+import org.bcc.bloom.service.UsuarioService;
 import org.mindrot.jbcrypt.BCrypt;
 
 import java.io.ByteArrayInputStream;
@@ -44,6 +45,8 @@ public class DadosVendedorController {
     @FXML
     private TextField campoCnpj;
     @FXML
+    private TextField campoCelular;
+    @FXML
     private Label rotuloErro;
     @FXML
     private HBox botoesEdicao;
@@ -54,6 +57,7 @@ public class DadosVendedorController {
 
     private final VendedorDAO vendedorDAO;
     private final CompradorDAO compradorDAO;
+    private final UsuarioService usuarioService = new UsuarioService();
     private Vendedor vendedor;
     private byte[] perfilSelecionado;
 
@@ -124,12 +128,22 @@ public class DadosVendedorController {
 
         String nome = campoNome.getText() == null ? "" : campoNome.getText().trim();
         String email = campoEmail.getText() == null ? "" : campoEmail.getText().trim();
+        String cnpj = campoCnpj.getText() == null ? "" : campoCnpj.getText().replaceAll("\\D", "");
+        String celular = campoCelular.getText() == null ? "" : campoCelular.getText().replaceAll("\\D", "");
         if (nome.isBlank() || email.isBlank()) {
             mostrarErro("Preencha o nome e o e-mail.");
             return;
         }
         if (!email.matches("^[\\w.%+-]+@[\\w.-]+\\.[A-Za-z]{2,}$")) {
             mostrarErro("Digite um e-mail válido.");
+            return;
+        }
+        if (!usuarioService.documentoCnpjValido(cnpj)) {
+            mostrarErro("Digite um CNPJ válido.");
+            return;
+        }
+        if (celular.length() < 10 || celular.length() > 11) {
+            mostrarErro("Digite um celular com DDD (10 ou 11 números).");
             return;
         }
 
@@ -144,15 +158,18 @@ public class DadosVendedorController {
                 return;
             }
 
-            Vendedor dadosAtualizados = new Vendedor(nome, email, vendedor.getSenha(), vendedor.getCnpj());
+            Vendedor dadosAtualizados = new Vendedor(nome, email, vendedor.getSenha(), cnpj);
             dadosAtualizados.setId(vendedor.getId());
             dadosAtualizados.setSaldo(vendedor.getSaldo());
             dadosAtualizados.setLoja(vendedor.getLoja());
             dadosAtualizados.setPerfil(perfilSelecionado);
+            dadosAtualizados.setCelular(celular);
             vendedorDAO.atualizar(dadosAtualizados);
 
             vendedor.setNome(nome);
             vendedor.setEmail(email);
+            vendedor.setCnpj(cnpj);
+            vendedor.setCelular(celular);
             vendedor.setPerfil(perfilSelecionado);
             preencherCampos();
             definirModoEdicao(false);
@@ -224,13 +241,13 @@ public class DadosVendedorController {
             return;
         }
         String nome = vendedor.getNome() == null ? "" : vendedor.getNome();
-        rotuloInicial.setText(nome.isBlank() ? "V" : nome.substring(0, 1).toUpperCase(Locale.ROOT));
+        rotuloInicial.setText(nome.isBlank() ? "V" : nome.substring(0, 1).toUpperCase());
         rotuloNomeTitulo.setText(nome);
         rotuloSaldo.setText(String.format(Locale.forLanguageTag("pt-BR"), "R$ %.2f", vendedor.getSaldo() / 100.0));
         campoNome.setText(nome);
         campoEmail.setText(vendedor.getEmail());
         campoCnpj.setText(formatarCnpj(vendedor.getCnpj()));
-        campoCnpj.setEditable(false);
+        campoCelular.setText(formatarCelular(vendedor.getCelular()));
         if (perfilSelecionado != null && perfilSelecionado.length > 0) {
             imagemPerfil.setImage(new Image(new ByteArrayInputStream(perfilSelecionado)));
             rotuloInicial.setVisible(false);
@@ -246,6 +263,20 @@ public class DadosVendedorController {
         }
         return cnpj.substring(0, 2) + "." + cnpj.substring(2, 5) + "." + cnpj.substring(5, 8)
                 + "/" + cnpj.substring(8, 12) + "-" + cnpj.substring(12);
+    }
+
+    private String formatarCelular(String celular) {
+        if (celular == null) return "";
+        String digitos = celular.replaceAll("\\D", "");
+        if (digitos.length() == 11) {
+            return "(" + digitos.substring(0, 2) + ") " + digitos.substring(2, 7)
+                    + "-" + digitos.substring(7);
+        }
+        if (digitos.length() == 10) {
+            return "(" + digitos.substring(0, 2) + ") " + digitos.substring(2, 6)
+                    + "-" + digitos.substring(6);
+        }
+        return celular;
     }
 
     private boolean senhaConfere(String senha, String hash) {
@@ -269,7 +300,8 @@ public class DadosVendedorController {
     private void definirModoEdicao(boolean editando) {
         campoNome.setEditable(editando);
         campoEmail.setEditable(editando);
-        campoCnpj.setEditable(false);
+        campoCnpj.setEditable(editando);
+        campoCelular.setEditable(editando);
         botaoEditar.setVisible(!editando);
         botaoEditar.setManaged(!editando);
         botaoTrocarFoto.setVisible(editando);
