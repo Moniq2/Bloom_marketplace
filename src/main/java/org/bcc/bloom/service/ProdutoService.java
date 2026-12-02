@@ -2,25 +2,26 @@
 package org.bcc.bloom.service;
 
 import org.bcc.bloom.dao.DAOFactory;
-import org.bcc.bloom.dao.IProdutoDAO;
+import org.bcc.bloom.dao.ProdutoDAO;
 import org.bcc.bloom.exception.CampoObrigatorioException;
 import org.bcc.bloom.exception.RecursoNaoEncontradoException;
 import org.bcc.bloom.exception.ValorInvalidoException;
 import org.bcc.bloom.model.Categoria;
 import org.bcc.bloom.model.Loja;
 import org.bcc.bloom.model.Produto;
+import org.bcc.bloom.model.UnidadeMedida;
 
 import java.util.List;
 
 public class ProdutoService {
 
-    private final IProdutoDAO produtoDAO;
+    private final ProdutoDAO produtoDAO;
 
     public ProdutoService() {
         this(DAOFactory.getProdutoDAO());
     }
 
-    public ProdutoService(IProdutoDAO produtoDAO) {
+    public ProdutoService(ProdutoDAO produtoDAO) {
         if (produtoDAO == null) {
             throw new IllegalArgumentException(
                     "O DAO do produto não pode ser nulo."
@@ -35,7 +36,8 @@ public class ProdutoService {
             String nome,
             String descricao,
             int estoque,
-            double preco,
+            double precoPorMedida,
+            UnidadeMedida unidadeMedida,
             Categoria categoria,
             byte[] imagem) {
 
@@ -69,7 +71,13 @@ public class ProdutoService {
             );
         }
 
-        if (!Double.isFinite(preco) || preco <= 0) {
+        if (unidadeMedida == null) {
+            throw new CampoObrigatorioException(
+                    "Erro: A unidade de medida do produto é obrigatória."
+            );
+        }
+
+        if (!Double.isFinite(precoPorMedida) || precoPorMedida <= 0) {
             throw new ValorInvalidoException(
                     "Erro: O preço do produto deve ser maior que zero."
             );
@@ -85,7 +93,8 @@ public class ProdutoService {
                 nome.trim(),
                 descricao.trim(),
                 estoque,
-                preco,
+                precoPorMedida,
+                unidadeMedida,
                 categoria,
                 imagem
         );
@@ -100,6 +109,16 @@ public class ProdutoService {
     public List<Produto> listarProdutos(int pagina, int tamanho) {
         validarPaginacao(pagina, tamanho);
         return produtoDAO.listarPaginado(pagina, tamanho);
+    }
+
+    public List<Produto> buscarPorTexto(String texto, int pagina, int tamanho) {
+        validarPaginacao(pagina, tamanho);
+        if (texto == null || texto.isBlank()) return produtoDAO.listarPaginado(pagina, tamanho);
+        return produtoDAO.buscarPorTexto(texto.trim(), pagina, tamanho);
+    }
+
+    public int contarPorTexto(String texto) {
+        return texto == null || texto.isBlank() ? produtoDAO.contarTotal() : produtoDAO.contarPorTexto(texto.trim());
     }
 
     public Produto buscarPorId(long id) {
@@ -148,9 +167,15 @@ public class ProdutoService {
             );
         }
 
-        if (!Double.isFinite(produto.getPreco()) || produto.getPreco() <= 0) {
+        if (!Double.isFinite(produto.getPrecoPorMedida()) || produto.getPrecoPorMedida() <= 0) {
             throw new ValorInvalidoException(
-                    "Erro: O preço do produto deve ser maior que zero."
+                    "Erro: O preço por medida do produto deve ser maior que zero."
+            );
+        }
+
+        if (produto.getUnidadeMedida() == null) {
+            throw new CampoObrigatorioException(
+                    "Erro: A unidade de medida do produto é obrigatória."
             );
         }
 

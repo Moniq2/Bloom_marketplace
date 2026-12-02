@@ -1,6 +1,9 @@
-
 package org.bcc.bloom.service;
 
+import org.bcc.bloom.dao.CompradorDAO;
+import org.bcc.bloom.dao.CompradorDAOImpl;
+import org.bcc.bloom.dao.VendedorDAO;
+import org.bcc.bloom.dao.VendedorDAOImpl;
 import org.bcc.bloom.exception.CampoObrigatorioException;
 import org.bcc.bloom.exception.CnpjInvalidoException;
 import org.bcc.bloom.exception.CpfInvalidoException;
@@ -13,16 +16,12 @@ import org.bcc.bloom.exception.ValorInvalidoException;
 import org.bcc.bloom.model.Comprador;
 import org.bcc.bloom.model.Usuario;
 import org.bcc.bloom.model.Vendedor;
-import org.bcc.bloom.dao.CompradorDAO;
-import org.bcc.bloom.dao.LojaDAO;
-import org.bcc.bloom.dao.VendedorDAO;
 import org.mindrot.jbcrypt.BCrypt;
 
 public class UsuarioService {
 
-    private final VendedorDAO vendedorDAO = new VendedorDAO();
-    private final CompradorDAO compradorDAO = new CompradorDAO();
-    private final LojaDAO lojaDAO = new LojaDAO();
+    private final VendedorDAO vendedorDAO = new VendedorDAOImpl();
+    private final CompradorDAO compradorDAO = new CompradorDAOImpl();
 
     public Comprador cadastrarComprador(String nome, String email, String senha, String cpf) {
         String emailLimpo = email == null ? null : email.trim();
@@ -38,6 +37,10 @@ public class UsuarioService {
     }
 
     public Vendedor cadastrarVendedor(String nome, String email, String senha, String cnpj) {
+        return cadastrarVendedor(nome, email, senha, cnpj, null);
+    }
+
+    public Vendedor cadastrarVendedor(String nome, String email, String senha, String cnpj, String celular) {
         String emailLimpo = email == null ? null : email.trim();
         String cnpjLimpo = apenasDigitos(cnpj);
 
@@ -46,6 +49,7 @@ public class UsuarioService {
 
         String senhaCriptografada = BCrypt.hashpw(senha, BCrypt.gensalt());
         Vendedor vendedor = new Vendedor(nome.trim(), emailLimpo, senhaCriptografada, cnpjLimpo);
+        vendedor.setCelular(apenasDigitos(celular));
         vendedorDAO.salvarVendedor(vendedor);
         return vendedor;
     }
@@ -69,7 +73,6 @@ public class UsuarioService {
         }
 
         if (vendedor != null) {
-            vendedor.setLoja(lojaDAO.buscarPorVendedor(vendedor.getId()));
             return vendedor;
         }
 
@@ -140,13 +143,7 @@ public class UsuarioService {
         Usuario usuario = compradorDAO.buscarPorEmail(emailLimpo);
 
         if (usuario == null) {
-            Vendedor vendedor = vendedorDAO.buscarPorEmail(emailLimpo);
-
-            if (vendedor != null) {
-                vendedor.setLoja(lojaDAO.buscarPorVendedor(vendedor.getId()));
-            }
-
-            usuario = vendedor;
+            usuario = vendedorDAO.buscarPorEmail(emailLimpo);
         }
 
         if (usuario == null || !senhaConfere(senha, usuario.getSenha())) {
@@ -178,7 +175,6 @@ public class UsuarioService {
         }
 
         long novoSaldo = usuario.getSaldo() + valor;
-
         if (usuario.getId() != null) {
             if (usuario instanceof Comprador) {
                 compradorDAO.atualizarSaldo(usuario.getId(), novoSaldo);
@@ -201,23 +197,28 @@ public class UsuarioService {
         validarSenha(senha);
     }
 
- public void validarDadosVendedor(String nome, String email, String cnpj, String senha) {
-    exigirCampos(nome, email, cnpj, senha, "CNPJ");
-    validarEmail(email);
+    public void validarDadosVendedor(String nome, String email, String cnpj, String senha) {
+        exigirCampos(nome, email, cnpj, senha, "CNPJ");
+        validarEmail(email);
 
-    String cnpjLimpo = apenasDigitos(cnpj);
+        String cnpjLimpo = apenasDigitos(cnpj);
 
-    if (!cnpjValido(cnpjLimpo)) {
-        throw new CnpjInvalidoException("Erro: CNPJ inválido.");
+        if (!cnpjValido(cnpjLimpo)) {
+            throw new CnpjInvalidoException("Erro: CNPJ inválido.");
+        }
+
+        validarSenha(senha);
     }
 
-    validarSenha(senha);
-}
+    public boolean documentoCpfValido(String cpf) {
+        return cpfValido(apenasDigitos(cpf));
+    }
 
-    private void exigirCampos(
-            String nome, String email, String documento,
-            String senha, String rotuloDocumento
-    ) {
+    public boolean documentoCnpjValido(String cnpj) {
+        return cnpjValido(apenasDigitos(cnpj));
+    }
+
+    private void exigirCampos(String nome, String email, String documento, String senha, String rotuloDocumento) {
         if (nome == null || nome.isBlank()) {
             throw new CampoObrigatorioException("Erro: O nome é obrigatório.");
         }

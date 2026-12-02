@@ -6,11 +6,10 @@ module bloom {
     requires org.controlsfx.controls;
     requires com.dlsc.formsfx;
     requires net.synedra.validatorfx;
-    requires org.kordamp.ikonli.javafx;
     requires org.kordamp.bootstrapfx.core;
-    requires eu.hansolo.tilesfx;
     requires mysql.connector.j;
     requires jbcrypt;
+    requires java.desktop;
 
     opens org.bcc.bloom to javafx.fxml;
 
@@ -23,4 +22,6 @@ module bloom {
     opens org.bcc.bloom.controller.comprador to javafx.fxml;
     opens org.bcc.bloom.controller.vendedor to javafx.fxml;
     opens org.bcc.bloom.controller.carrinho to javafx.fxml;
+    opens org.bcc.bloom.controller.produto to javafx.fxml;
+    opens org.bcc.bloom.controller.pedido to javafx.fxml;
 }

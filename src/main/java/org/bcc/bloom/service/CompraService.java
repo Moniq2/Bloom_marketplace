@@ -1,8 +1,7 @@
-﻿
 package org.bcc.bloom.service;
 
+import org.bcc.bloom.dao.CompraDAO;
 import org.bcc.bloom.dao.DAOFactory;
-import org.bcc.bloom.dao.ICompraDAO;
 import org.bcc.bloom.exception.ErroBancoDadosException;
 import org.bcc.bloom.exception.RecursoNaoEncontradoException;
 import org.bcc.bloom.exception.ValorInvalidoException;
@@ -14,16 +13,16 @@ import java.sql.SQLException;
 
 public class CompraService {
 
-    private final ICompraDAO compraDAO;
+    private final CompraDAO compraDAO;
 
     public CompraService() {
         this(DAOFactory.getCompraDAO());
     }
 
-    public CompraService(ICompraDAO compraDAO) {
+    public CompraService(CompraDAO compraDAO) {
         if (compraDAO == null) {
             throw new IllegalArgumentException(
-                    "O DAO da compra nÃ£o pode ser nulo."
+                    "O DAO da compra não pode ser nulo."
             );
         }
 
@@ -39,7 +38,7 @@ public class CompraService {
 
         if (comprador == null || produto == null || vendedorDono == null) {
             throw new RecursoNaoEncontradoException(
-                    "Comprador, produto ou vendedor nÃ£o encontrado."
+                    "Comprador, produto ou vendedor não encontrado."
             );
         }
 
@@ -47,7 +46,7 @@ public class CompraService {
                 || produto.getId() == null || produto.getId() <= 0
                 || vendedorDono.getId() == null || vendedorDono.getId() <= 0) {
             throw new ValorInvalidoException(
-                    "Os IDs do comprador, produto e vendedor sÃ£o obrigatÃ³rios."
+                    "Os IDs do comprador, produto e vendedor são obrigatórios."
             );
         }
 
@@ -68,7 +67,7 @@ public class CompraService {
 
         } catch (SQLException e) {
             throw new ErroBancoDadosException(
-                    "NÃ£o foi possÃ­vel realizar a compra: " + e.getMessage()
+                    "Não foi possível realizar a compra: " + e.getMessage()
             );
         }
     }

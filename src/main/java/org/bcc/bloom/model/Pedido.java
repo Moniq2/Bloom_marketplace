@@ -2,6 +2,7 @@
 package org.bcc.bloom.model;
 
 import java.util.ArrayList;
+import java.time.LocalDate;
 
 public class Pedido {
 
@@ -9,6 +10,8 @@ public class Pedido {
     private Usuario usuario;
     private long id;
     private double valorTotal;
+    private String status = "preparando";
+    private LocalDate data;
 
     public Pedido() {
         this.produtos = new ArrayList<>();
@@ -67,4 +70,9 @@ public class Pedido {
     public void setValorTotal(double valorTotal) {
         this.valorTotal = valorTotal;
     }
+
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
+    public LocalDate getData() { return data; }
+    public void setData(LocalDate data) { this.data = data; }
 }

@@ -4,6 +4,7 @@ public class Vendedor extends Usuario {
     private Loja loja;
     private byte[] perfil;
     private String cnpj;
+    private String celular;
 
     public Vendedor() {
         super();
@@ -22,4 +23,7 @@ public class Vendedor extends Usuario {
 
     public String getCnpj() { return cnpj; }
     public void setCnpj(String cnpj) { this.cnpj = cnpj; }
+
+    public String getCelular() { return celular; }
+    public void setCelular(String celular) { this.celular = celular; }
 }

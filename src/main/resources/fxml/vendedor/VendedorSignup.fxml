@@ -11,7 +11,7 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
-<HBox prefHeight="560" prefWidth="900" styleClass="raiz-login" stylesheets="@../../css/bloom.css" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.bcc.bloom.controller.vendedor.VendedorSignupController">
+<HBox prefHeight="620" prefWidth="900" styleClass="raiz-login" stylesheets="@../../css/bloom.css" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.bcc.bloom.controller.vendedor.VendedorSignupController">
 
     <!-- logo e slogan -->
     <VBox alignment="CENTER" maxWidth="500.0" minWidth="380" prefWidth="380.0" spacing="14" styleClass="painel-lateral">
@@ -42,6 +42,8 @@
         <TextField fx:id="campoEmail" promptText="nome@email.com" styleClass="campo" />
       <Label styleClass="rotulo" text="CNPJ" />
       <TextField fx:id="campoCNPJ" promptText="12.345.678/0001-95" styleClass="campo" />
+      <Label styleClass="rotulo" text="Celular" />
+      <TextField fx:id="campoCelular" promptText="(11) 99999-9999" styleClass="campo" />
       <Label styleClass="rotulo" text="Senha" />
       <PasswordField fx:id="campoSenha1" promptText="digite uma senha" styleClass="campo" />
       <PasswordField fx:id="campoSenha2" promptText="confirme a senha" styleClass="campo" />

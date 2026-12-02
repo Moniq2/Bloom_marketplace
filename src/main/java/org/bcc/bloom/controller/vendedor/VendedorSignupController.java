@@ -6,7 +6,6 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 
 import org.bcc.bloom.controller.loja.LojaSignupController;
-import org.bcc.bloom.exception.SenhaInvalidaException;
 import org.bcc.bloom.model.Vendedor;
 import org.bcc.bloom.service.UsuarioService;
 import org.bcc.bloom.util.Navegador;
@@ -30,6 +29,8 @@ public class VendedorSignupController {
     @FXML
     private TextField campoCNPJ;
     @FXML
+    private TextField campoCelular;
+    @FXML
     private TextField campoSenha1;
     @FXML
     private TextField campoSenha2;
@@ -45,16 +46,22 @@ public class VendedorSignupController {
         String nome = campoNome.getText();
         String email = campoEmail.getText();
         String cnpj = campoCNPJ.getText();
+        String celular = campoCelular.getText();
         String senha1 = campoSenha1.getText();
         String senha2 = campoSenha2.getText();
 
         if (!senha1.equals(senha2)) {
-            mostrarErro("A senhas precisam ser iguais");
-            throw new SenhaInvalidaException("Erro: As senhas não conferem.");
+            mostrarErro("As senhas precisam ser iguais.");
+            return;
         }
 
         try {
-            Vendedor vendedor = usuarioService.cadastrar(nome, email, senha1, cnpj, "vendedor");
+            if (celular == null || celular.replaceAll("\\D", "").length() < 10
+                    || celular.replaceAll("\\D", "").length() > 11) {
+                mostrarErro("Digite um celular com DDD (10 ou 11 números).");
+                return;
+            }
+            Vendedor vendedor = usuarioService.cadastrarVendedor(nome, email, senha1, cnpj, celular);
             LojaSignupController controller = Navegador.abrirPagina(event, "/fxml/loja/LojaSignup.fxml");
             controller.setVendedor(vendedor);
         }

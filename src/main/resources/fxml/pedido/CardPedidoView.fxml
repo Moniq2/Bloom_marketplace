@@ -10,7 +10,7 @@
 
 <!-- Card de um pedido. Será adicionado ao VBox listaPedidos da tela Meus pedidos -->
 <VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="org.bcc.bloom.CardPedidoController"
+      fx:controller="org.bcc.bloom.controller.pedido.CardPedidoController"
       styleClass="card-pedido">
 
     <!-- Cabecalho: logo da loja, nome, numero e data, status -->
@@ -54,7 +54,7 @@
 
         <VBox alignment="TOP_CENTER" spacing="4" prefWidth="80" minWidth="80">
             <Label fx:id="etapa1" styleClass="etapa-circulo"/>
-            <Label text="Pedido feito" styleClass="nome-etapa"/>
+            <Label text="Preparando" styleClass="nome-etapa"/>
         </VBox>
 
         <Region fx:id="conector1" styleClass="conector" prefHeight="3" minHeight="3"
@@ -66,7 +66,7 @@
 
         <VBox alignment="TOP_CENTER" spacing="4" prefWidth="80" minWidth="80">
             <Label fx:id="etapa2" styleClass="etapa-circulo"/>
-            <Label text="Em preparo" styleClass="nome-etapa"/>
+            <Label text="Pronto" styleClass="nome-etapa"/>
         </VBox>
 
         <Region fx:id="conector2" styleClass="conector" prefHeight="3" minHeight="3"
@@ -78,7 +78,7 @@
 
         <VBox alignment="TOP_CENTER" spacing="4" prefWidth="80" minWidth="80">
             <Label fx:id="etapa3" styleClass="etapa-circulo"/>
-            <Label text="A caminho" styleClass="nome-etapa"/>
+            <Label text="Saiu para entrega" styleClass="nome-etapa"/>
         </VBox>
 
         <Region fx:id="conector3" styleClass="conector" prefHeight="3" minHeight="3"
@@ -90,7 +90,7 @@
 
         <VBox alignment="TOP_CENTER" spacing="4" prefWidth="80" minWidth="80">
             <Label fx:id="etapa4" text="" styleClass="etapa-circulo"/>
-            <Label text="Entregue" styleClass="nome-etapa"/>
+            <Label text="Recebido" styleClass="nome-etapa"/>
         </VBox>
     </HBox>
 
@@ -106,6 +106,8 @@
 
         <Button fx:id="botaoDetalhes" text="Ver detalhes"
                 onAction="#aoClicarDetalhes" styleClass="botao-paginacao"/>
+        <Button fx:id="botaoCancelarPedido" text="Cancelar pedido"
+                onAction="#aoClicarCancelarPedido" styleClass="botao-remover" />
         <Button fx:id="botaoPedirNovamente" text="Pedir novamente"
                 onAction="#aoClicarPedirNovamente" styleClass="botao-pedir"/>
     </HBox>
