@@ -28,6 +28,7 @@ import java.nio.file.Files;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Scanner;
 
 public class DadosVendedorController {
     @FXML
@@ -308,6 +309,10 @@ public class DadosVendedorController {
         botaoTrocarFoto.setManaged(editando);
         botoesEdicao.setVisible(editando);
         botoesEdicao.setManaged(editando);
+        Scanner scan = new Scanner(System.in);
+        scan.nextLine();
+        scan.close();
+
     }
 
     private void mostrarErro(String mensagem) {
