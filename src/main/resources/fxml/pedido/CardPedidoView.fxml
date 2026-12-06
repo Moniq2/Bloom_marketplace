@@ -90,7 +90,7 @@
 
         <VBox alignment="TOP_CENTER" spacing="4" prefWidth="80" minWidth="80">
             <Label fx:id="etapa4" text="" styleClass="etapa-circulo"/>
-            <Label text="Recebido" styleClass="nome-etapa"/>
+            <Label fx:id="nomeEtapa4" text="Recebido" styleClass="nome-etapa"/>
         </VBox>
     </HBox>
 

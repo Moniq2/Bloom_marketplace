@@ -44,7 +44,7 @@ CREATE TABLE pedido (
     FOREIGN KEY (comprador_id) REFERENCES comprador(id),
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
     valor_total DECIMAL(10,2),
-    status ENUM('preparando', 'pronto', 'saiu para entrega', 'recebido', 'cancelado') NOT NULL DEFAULT 'preparando',
+    status ENUM('preparando', 'pronto', 'saiu para entrega', 'entregue', 'recebido', 'cancelado') NOT NULL DEFAULT 'preparando',
     data DATE NULL DEFAULT NULL
 );
 

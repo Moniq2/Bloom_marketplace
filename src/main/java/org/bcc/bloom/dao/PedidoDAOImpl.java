@@ -247,7 +247,7 @@ public class PedidoDAOImpl implements PedidoDAO {
 
     @Override
     public void atualizarStatus(long pedidoId, long lojaId, String status) throws SQLException {
-        if (!List.of("preparando", "pronto", "saiu para entrega").contains(status)) {
+        if (!List.of("preparando", "pronto", "saiu para entrega", "entregue").contains(status)) {
             throw new IllegalArgumentException("Status de pedido inválido.");
         }
         try (Connection conexao = DatabaseConnection.getConnection()) {
@@ -278,7 +278,7 @@ public class PedidoDAOImpl implements PedidoDAO {
                 if (etapaAtual < 0 || novaEtapa < etapaAtual) {
                     throw new SQLException("O status do pedido não pode voltar para uma etapa anterior.");
                 }
-                if (etapaAtual < 2 && novaEtapa == 2) despacharPedido(conexao, pedidoId);
+                if (etapaAtual < 2 && novaEtapa >= 2) despacharPedido(conexao, pedidoId);
                 try (PreparedStatement stmt = conexao.prepareStatement("UPDATE pedido SET status = ? WHERE id = ?")) {
                     stmt.setString(1, status);
                     stmt.setLong(2, pedidoId);
@@ -297,6 +297,8 @@ public class PedidoDAOImpl implements PedidoDAO {
             case "preparando": return 0;
             case "pronto": return 1;
             case "saiu para entrega": return 2;
+            case "entregue": return 3;
+            case "recebido": return 4;
             default: return -1;
         }
     }
@@ -342,14 +344,14 @@ public class PedidoDAOImpl implements PedidoDAO {
                         status = rs.getString("status");
                     }
                 }
-                if (!"saiu para entrega".equals(status)) {
-                    throw new SQLException("Só é possível confirmar o recebimento de um pedido que saiu para entrega.");
+                if (!"entregue".equals(status)) {
+                    throw new SQLException("Só é possível confirmar o recebimento de um pedido marcado como entregue.");
                 }
 
                 creditarVendedores(conexao, pedidoId);
                 try (PreparedStatement stmt = conexao.prepareStatement(
                         "UPDATE pedido SET status = 'recebido' WHERE id = ? AND comprador_id = ? "
-                                + "AND status = 'saiu para entrega'")) {
+                                + "AND status = 'entregue'")) {
                     stmt.setLong(1, pedidoId);
                     stmt.setLong(2, compradorId);
                     if (stmt.executeUpdate() != 1) throw new SQLException("O pedido mudou de status durante a confirmação.");

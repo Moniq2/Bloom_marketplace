@@ -13,6 +13,7 @@ import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.VBox;
 import org.bcc.bloom.model.Comprador;
 import org.bcc.bloom.model.Pedido;
+import org.bcc.bloom.model.Produto;
 import org.bcc.bloom.service.PedidoService;
 import org.bcc.bloom.util.Navegador;
 
@@ -94,6 +95,7 @@ public class PedidosController {
             case "PREPARANDO" -> "preparando";
             case "PRONTO" -> "pronto";
             case "SAIU_PARA_ENTREGA" -> "saiu para entrega";
+            case "ENTREGUE" -> "entregue";
             case "RECEBIDO" -> "recebido";
             case "CANCELADO" -> "cancelado";
             default -> null;
@@ -163,8 +165,43 @@ public class PedidosController {
     }
 
     public void abrirDetalhesPedido(Pedido pedido) {
-        String produtos = pedido.getProdutos().stream().map(p -> p.getNome()).reduce((a, b) -> a + "\n" + b).orElse("Sem itens");
+        String produtos = resumoProdutos(pedido);
         mostrarAlerta("Pedido #" + pedido.getId(), produtos + "\nTotal: " + String.format(java.util.Locale.forLanguageTag("pt-BR"), "R$ %.2f", pedido.getValorTotal()));
+    }
+
+    private String resumoProdutos(Pedido pedido) {
+        List<Produto> produtos = pedido.getProdutos();
+        if (produtos == null || produtos.isEmpty()) return "Sem itens";
+
+        List<Produto> produtosUnicos = new ArrayList<>();
+        List<Integer> quantidades = new ArrayList<>();
+        for (Produto produto : produtos) {
+            int indice = -1;
+            for (int i = 0; i < produtosUnicos.size(); i++) {
+                Produto existente = produtosUnicos.get(i);
+                boolean mesmoId = existente.getId() != null && produto.getId() != null
+                        && existente.getId().equals(produto.getId());
+                boolean mesmoNome = existente.getId() == null && produto.getId() == null
+                        && existente.getNome() != null && existente.getNome().equals(produto.getNome());
+                if (mesmoId || mesmoNome) {
+                    indice = i;
+                    break;
+                }
+            }
+            if (indice == -1) {
+                produtosUnicos.add(produto);
+                quantidades.add(1);
+            } else {
+                quantidades.set(indice, quantidades.get(indice) + 1);
+            }
+        }
+
+        StringBuilder resumo = new StringBuilder();
+        for (int i = 0; i < produtosUnicos.size(); i++) {
+            if (i > 0) resumo.append('\n');
+            resumo.append(quantidades.get(i)).append("x ").append(produtosUnicos.get(i).getNome());
+        }
+        return resumo.toString();
     }
 
     public void pedirNovamente(Pedido pedido) {

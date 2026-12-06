@@ -30,7 +30,7 @@ public class CardPedidoVendedorController {
 
     public void definirDados(Pedido pedido, Comprador comprador, List<Produto> produtos,
                              String status, PedidosVendedorController controladorPedidos) {
-        campoStatus.getItems().setAll("Preparando", "Pronto", "Saiu para entrega");
+        campoStatus.getItems().setAll("Preparando", "Pronto", "Saiu para entrega", "Entregue");
         this.pedido = pedido;
         this.controladorPedidos = controladorPedidos;
         rotuloCliente.setText(comprador == null ? "Cliente" : comprador.getNome());
@@ -68,7 +68,7 @@ public class CardPedidoVendedorController {
         rotuloTotal.setText(String.format(Locale.forLanguageTag("pt-BR"), "R$ %.2f", pedido.getValorTotal()));
         campoStatus.setValue(rotuloStatus(status));
         atualizarEtiqueta(rotuloStatus(status));
-        boolean encerrado = "cancelado".equals(status) || "recebido".equals(status);
+        boolean encerrado = "cancelado".equals(status) || "entregue".equals(status) || "recebido".equals(status);
         campoStatus.setDisable(encerrado);
         botaoAtualizar.setDisable(encerrado);
     }
@@ -81,6 +81,7 @@ public class CardPedidoVendedorController {
         String statusBanco = switch (campoStatus.getValue()) {
             case "Pronto" -> "pronto";
             case "Saiu para entrega" -> "saiu para entrega";
+            case "Entregue" -> "entregue";
             default -> "preparando";
         };
         if (!controladorPedidos.atualizarStatus(pedido, statusBanco)) return;
@@ -96,6 +97,7 @@ public class CardPedidoVendedorController {
         return switch (status == null ? "preparando" : status) {
             case "pronto" -> "Pronto";
             case "saiu para entrega" -> "Saiu para entrega";
+            case "entregue" -> "Entregue";
             case "recebido" -> "Recebido";
             case "cancelado" -> "Cancelado";
             default -> "Preparando";

@@ -2,12 +2,9 @@ package org.bcc.bloom.util;
 
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import javafx.scene.image.PixelReader;
-import javafx.scene.image.PixelWriter;
-import javafx.scene.image.WritableImage;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
-import javafx.scene.image.Image;
 import java.io.ByteArrayInputStream;
 
 public final class ImagemProduto {
@@ -33,14 +30,6 @@ public final class ImagemProduto {
             return;
         }
 
-        PixelReader leitor = imagem.getPixelReader();
-        if (leitor == null) {
-            visualizacao.setImage(imagem);
-            visualizacao.setViewport(null);
-            visualizacao.setPreserveRatio(true);
-            return;
-        }
-
         double proporcaoAlvo = largura / altura;
         double proporcaoImagem = imagem.getWidth() / imagem.getHeight();
         double larguraRecorte = imagem.getWidth();
@@ -56,23 +45,7 @@ public final class ImagemProduto {
             inicioY = (imagem.getHeight() - alturaRecorte) / 2;
         }
 
-        int larguraSaida = Math.max(1, (int) Math.round(largura));
-        int alturaSaida = Math.max(1, (int) Math.round(altura));
-        WritableImage recortada = new WritableImage(larguraSaida, alturaSaida);
-        PixelWriter gravador = recortada.getPixelWriter();
-
-        for (int y = 0; y < alturaSaida; y++) {
-            int origemY = Math.min((int) imagem.getHeight() - 1,
-                    (int) (inicioY + (y + 0.5) * alturaRecorte / alturaSaida));
-            for (int x = 0; x < larguraSaida; x++) {
-                int origemX = Math.min((int) imagem.getWidth() - 1,
-                        (int) (inicioX + (x + 0.5) * larguraRecorte / larguraSaida));
-                gravador.setArgb(x, y, leitor.getArgb(origemX, origemY));
-            }
-        }
-
-        visualizacao.setImage(recortada);
-        visualizacao.setViewport(null);
+        visualizacao.setViewport(new Rectangle2D(inicioX, inicioY, larguraRecorte, alturaRecorte));
     }
 
     public static void arredondarTopo(ImageView visualizacao, double largura,

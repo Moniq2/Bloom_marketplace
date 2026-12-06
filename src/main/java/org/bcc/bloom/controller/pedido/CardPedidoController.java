@@ -55,6 +55,9 @@ public class CardPedidoController {
     private Label etapa4;
 
     @FXML
+    private Label nomeEtapa4;
+
+    @FXML
     private Region conector1;
 
     @FXML
@@ -89,14 +92,41 @@ public class CardPedidoController {
                 : pedido.getData().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
         rotuloNumeroData.setText("Pedido #" + pedido.getId() + " · " + data);
         List<Produto> produtos = pedido.getProdutos() == null ? new ArrayList<>() : pedido.getProdutos();
-        miniaturas.getChildren().clear();
+        List<Produto> produtosUnicos = new ArrayList<>();
+        List<Integer> quantidades = new ArrayList<>();
         for (Produto produto : produtos) {
+            int indice = -1;
+            for (int i = 0; i < produtosUnicos.size(); i++) {
+                Produto existente = produtosUnicos.get(i);
+                boolean mesmoId = existente.getId() != null && produto.getId() != null
+                        && existente.getId().equals(produto.getId());
+                boolean mesmoNome = existente.getId() == null && produto.getId() == null
+                        && existente.getNome() != null && existente.getNome().equals(produto.getNome());
+                if (mesmoId || mesmoNome) {
+                    indice = i;
+                    break;
+                }
+            }
+            if (indice == -1) {
+                produtosUnicos.add(produto);
+                quantidades.add(1);
+            } else {
+                quantidades.set(indice, quantidades.get(indice) + 1);
+            }
+        }
+        miniaturas.getChildren().clear();
+        for (Produto produto : produtosUnicos) {
             ImageView miniatura = new ImageView();
             ImagemProduto.preencherRecortando(miniatura, ImagemProduto.fromBytes(produto.getImagemBytes()), 34, 34);
             ImagemProduto.circular(miniatura, 34, 34);
             miniaturas.getChildren().add(miniatura);
         }
-        rotuloResumoItens.setText(produtos.isEmpty() ? "Sem itens" : produtos.get(0).getNome());
+        StringBuilder resumo = new StringBuilder();
+        for (int i = 0; i < produtosUnicos.size(); i++) {
+            if (i > 0) resumo.append(", ");
+            resumo.append(quantidades.get(i)).append("x ").append(produtosUnicos.get(i).getNome());
+        }
+        rotuloResumoItens.setText(resumo.length() == 0 ? "Sem itens" : resumo.toString());
         rotuloQuantidadeItens.setText(produtos.size() + (produtos.size() == 1 ? " item" : " itens"));
         rotuloTotal.setText(String.format(Locale.forLanguageTag("pt-BR"), "R$ %.2f", pedido.getValorTotal()));
         imagemLoja.setImage(null);
@@ -106,23 +136,26 @@ public class CardPedidoController {
 
     private void definirStatus(String statusSalvo) {
         String status = statusSalvo == null ? "preparando" : statusSalvo;
+        nomeEtapa4.setText("entregue".equals(status) ? "Entregue" : "Recebido");
         rotuloStatus.setText("cancelado".equals(status) ? "Cancelado" : rotuloStatus(status));
         rotuloStatus.getStyleClass().removeAll("etiqueta-pedido-andamento", "etiqueta-pedido-entregue", "etiqueta-pedido-cancelado");
         rotuloStatus.getStyleClass().add("cancelado".equals(status)
                 ? "etiqueta-pedido-cancelado"
-                : "recebido".equals(status) ? "etiqueta-pedido-entregue" : "etiqueta-pedido-andamento");
+                : ("entregue".equals(status) || "recebido".equals(status))
+                ? "etiqueta-pedido-entregue" : "etiqueta-pedido-andamento");
         boolean cancelado = "cancelado".equals(status);
         linhaTempo.setVisible(!cancelado);
         linhaTempo.setManaged(!cancelado);
         botaoCancelarPedido.setVisible("preparando".equals(status) || "pronto".equals(status));
         botaoCancelarPedido.setManaged(botaoCancelarPedido.isVisible());
-        botaoConfirmarRecebimento.setVisible("saiu para entrega".equals(status));
+        botaoConfirmarRecebimento.setVisible("entregue".equals(status));
         botaoConfirmarRecebimento.setManaged(botaoConfirmarRecebimento.isVisible());
         botaoPedirNovamente.setVisible(false);
         botaoPedirNovamente.setManaged(false);
         int etapa = switch (status) {
             case "pronto" -> 2;
             case "saiu para entrega" -> 3;
+            case "entregue" -> 4;
             case "recebido" -> 4;
             default -> 1;
         };
@@ -133,6 +166,7 @@ public class CardPedidoController {
         return switch (status) {
             case "pronto" -> "Pronto";
             case "saiu para entrega" -> "Saiu para entrega";
+            case "entregue" -> "Entregue";
             case "recebido" -> "Recebido";
             default -> "Preparando";
         };

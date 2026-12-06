@@ -146,6 +146,7 @@ public class PedidosVendedorController {
             case "PREPARANDO": return "preparando";
             case "PRONTO": return "pronto";
             case "SAIU_PARA_ENTREGA": return "saiu para entrega";
+            case "ENTREGUE": return "entregue";
             case "RECEBIDO": return "recebido";
             case "CANCELADO": return "cancelado";
             default: return null;
