@@ -14,7 +14,6 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 public class PedidoDAOImpl implements PedidoDAO {
 
@@ -29,6 +28,16 @@ public class PedidoDAOImpl implements PedidoDAO {
         try (Connection conexao = DatabaseConnection.getConnection()) {
             conexao.setAutoCommit(false);
             try {
+                long saldoComprador;
+                try (PreparedStatement stmt = conexao.prepareStatement(
+                        "SELECT saldo FROM comprador WHERE id = ? FOR UPDATE")) {
+                    stmt.setLong(1, compradorId);
+                    try (ResultSet rs = stmt.executeQuery()) {
+                        if (!rs.next()) throw new SQLException("Comprador não encontrado.");
+                        saldoComprador = rs.getLong("saldo");
+                    }
+                }
+
                 try (PreparedStatement stmt = conexao.prepareStatement(
                         "SELECT id FROM carrinho WHERE id = ? AND comprador_id = ? FOR UPDATE")) {
                     stmt.setLong(1, carrinhoId);
@@ -65,6 +74,20 @@ public class PedidoDAOImpl implements PedidoDAO {
                     throw new SQLException("Um ou mais itens selecionados não pertencem a este carrinho.");
                 }
                 total = total.setScale(2, java.math.RoundingMode.HALF_UP);
+                long totalCentavos = total.movePointRight(2).longValueExact();
+                if (saldoComprador < totalCentavos) {
+                    throw new SQLException("Saldo insuficiente. Adicione saldo para concluir o pedido.");
+                }
+
+                try (PreparedStatement stmt = conexao.prepareStatement(
+                        "UPDATE comprador SET saldo = saldo - ? WHERE id = ? AND saldo >= ?")) {
+                    stmt.setLong(1, totalCentavos);
+                    stmt.setLong(2, compradorId);
+                    stmt.setLong(3, totalCentavos);
+                    if (stmt.executeUpdate() != 1) {
+                        throw new SQLException("Saldo insuficiente. Adicione saldo para concluir o pedido.");
+                    }
+                }
 
                 long pedidoId;
                 try (PreparedStatement stmt = conexao.prepareStatement(
@@ -224,7 +247,7 @@ public class PedidoDAOImpl implements PedidoDAO {
 
     @Override
     public void atualizarStatus(long pedidoId, long lojaId, String status) throws SQLException {
-        if (!List.of("preparando", "pronto", "saiu para entrega", "recebido").contains(status)) {
+        if (!List.of("preparando", "pronto", "saiu para entrega").contains(status)) {
             throw new IllegalArgumentException("Status de pedido inválido.");
         }
         try (Connection conexao = DatabaseConnection.getConnection()) {
@@ -250,14 +273,12 @@ public class PedidoDAOImpl implements PedidoDAO {
                     conexao.commit();
                     return;
                 }
-                boolean transicaoValida = switch (statusAtual) {
-                    case "preparando" -> "pronto".equals(status);
-                    case "pronto" -> "saiu para entrega".equals(status);
-                    case "saiu para entrega" -> "recebido".equals(status);
-                    default -> false;
-                };
-                if (!transicaoValida) throw new SQLException("A transição de status solicitada não é permitida.");
-                if ("saiu para entrega".equals(status)) despacharPedido(conexao, pedidoId);
+                int etapaAtual = etapaStatus(statusAtual);
+                int novaEtapa = etapaStatus(status);
+                if (etapaAtual < 0 || novaEtapa < etapaAtual) {
+                    throw new SQLException("O status do pedido não pode voltar para uma etapa anterior.");
+                }
+                if (etapaAtual < 2 && novaEtapa == 2) despacharPedido(conexao, pedidoId);
                 try (PreparedStatement stmt = conexao.prepareStatement("UPDATE pedido SET status = ? WHERE id = ?")) {
                     stmt.setString(1, status);
                     stmt.setLong(2, pedidoId);
@@ -271,35 +292,31 @@ public class PedidoDAOImpl implements PedidoDAO {
         }
     }
 
+    private int etapaStatus(String status) {
+        switch (status) {
+            case "preparando": return 0;
+            case "pronto": return 1;
+            case "saiu para entrega": return 2;
+            default: return -1;
+        }
+    }
+
     private void despacharPedido(Connection conexao, long pedidoId) throws SQLException {
-        record ItemDespacho(long produtoId, int quantidade, long vendedorId, BigDecimal valorUnitario) {}
+        record ItemDespacho(long produtoId, int quantidade) {}
         List<ItemDespacho> itens = new ArrayList<>();
-        String sql = "SELECT i.produto_id, i.quantidade, i.valor_unitario, "
-                + "(SELECT v.id FROM vendedor v WHERE v.loja_id = p.loja_id ORDER BY v.id LIMIT 1) AS vendedor_id "
-                + "FROM item i JOIN produto p ON p.id = i.produto_id "
-                + "WHERE i.container_id = ? ORDER BY p.id FOR UPDATE";
+        String sql = "SELECT produto_id, quantidade FROM item WHERE container_id = ? ORDER BY produto_id FOR UPDATE";
         try (PreparedStatement stmt = conexao.prepareStatement(sql)) {
             stmt.setLong(1, pedidoId);
             try (ResultSet rs = stmt.executeQuery()) {
                 while (rs.next()) {
                     int quantidade = rs.getInt("quantidade");
-                    BigDecimal preco = rs.getBigDecimal("valor_unitario");
-                    long vendedorId = rs.getLong("vendedor_id");
-                    boolean vendedorAusente = rs.wasNull();
-                    if (quantidade <= 0 || preco == null || preco.signum() < 0 || vendedorAusente) {
-                        throw new SQLException("Há um item inválido neste pedido.");
-                    }
-                    itens.add(new ItemDespacho(rs.getLong("produto_id"), quantidade,
-                            vendedorId, preco));
+                    if (quantidade <= 0) throw new SQLException("Quantidade invãlida no pedido.");
+                    itens.add(new ItemDespacho(rs.getLong("produto_id"), quantidade));
                 }
             }
         }
-        if (itens.isEmpty()) throw new SQLException("O pedido não possui itens.");
-        Map<Long, Long> creditosPorVendedor = new java.util.LinkedHashMap<>();
+        if (itens.isEmpty()) throw new SQLException("Este pedido não possui itens.");
         for (ItemDespacho item : itens) {
-            long centavos = item.valorUnitario().multiply(BigDecimal.valueOf(item.quantidade()))
-                    .setScale(2, java.math.RoundingMode.HALF_UP).movePointRight(2).longValueExact();
-            creditosPorVendedor.merge(item.vendedorId(), centavos, Math::addExact);
             try (PreparedStatement stmt = conexao.prepareStatement(
                     "UPDATE produto SET estoque = estoque - ? WHERE id = ? AND estoque >= ?")) {
                 stmt.setInt(1, item.quantidade());
@@ -308,10 +325,85 @@ public class PedidoDAOImpl implements PedidoDAO {
                 if (stmt.executeUpdate() != 1) throw new SQLException("Estoque insuficiente para enviar o pedido.");
             }
         }
-        try (PreparedStatement stmt = conexao.prepareStatement("UPDATE vendedor SET saldo = saldo + ? WHERE id = ?")) {
-            for (var credito : creditosPorVendedor.entrySet()) {
-                stmt.setLong(1, credito.getValue());
-                stmt.setLong(2, credito.getKey());
+    }
+
+    @Override
+    public void confirmarRecebimento(long pedidoId, long compradorId) throws SQLException {
+        try (Connection conexao = DatabaseConnection.getConnection()) {
+            conexao.setAutoCommit(false);
+            try {
+                String status;
+                try (PreparedStatement stmt = conexao.prepareStatement(
+                        "SELECT status FROM pedido WHERE id = ? AND comprador_id = ? FOR UPDATE")) {
+                    stmt.setLong(1, pedidoId);
+                    stmt.setLong(2, compradorId);
+                    try (ResultSet rs = stmt.executeQuery()) {
+                        if (!rs.next()) throw new SQLException("Pedido não encontrado para este comprador.");
+                        status = rs.getString("status");
+                    }
+                }
+                if (!"saiu para entrega".equals(status)) {
+                    throw new SQLException("Só é possível confirmar o recebimento de um pedido que saiu para entrega.");
+                }
+
+                creditarVendedores(conexao, pedidoId);
+                try (PreparedStatement stmt = conexao.prepareStatement(
+                        "UPDATE pedido SET status = 'recebido' WHERE id = ? AND comprador_id = ? "
+                                + "AND status = 'saiu para entrega'")) {
+                    stmt.setLong(1, pedidoId);
+                    stmt.setLong(2, compradorId);
+                    if (stmt.executeUpdate() != 1) throw new SQLException("O pedido mudou de status durante a confirmação.");
+                }
+                conexao.commit();
+            } catch (SQLException | RuntimeException e) {
+                try { conexao.rollback(); } catch (SQLException rollback) { e.addSuppressed(rollback); }
+                throw e;
+            }
+        }
+    }
+
+    private void creditarVendedores(Connection conexao, long pedidoId) throws SQLException {
+        List<Long> vendedorIds = new ArrayList<>();
+        List<Long> creditos = new ArrayList<>();
+        String sql = "SELECT i.quantidade, i.valor_unitario, "
+                + "(SELECT v.id FROM vendedor v WHERE v.loja_id = p.loja_id ORDER BY v.id LIMIT 1) AS vendedor_id "
+                + "FROM item i JOIN produto p ON p.id = i.produto_id "
+                + "WHERE i.container_id = ? ORDER BY p.id FOR UPDATE";
+        try (PreparedStatement stmt = conexao.prepareStatement(sql)) {
+            stmt.setLong(1, pedidoId);
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    int quantidade = rs.getInt("quantidade");
+                    BigDecimal valorUnitario = rs.getBigDecimal("valor_unitario");
+                    long vendedorId = rs.getLong("vendedor_id");
+                    boolean vendedorAusente = rs.wasNull();
+                    if (quantidade <= 0 || valorUnitario == null || valorUnitario.signum() < 0 || vendedorAusente) {
+                        throw new SQLException("Item do pedido ou vendedor invãlido.");
+                    }
+                    long valorCentavos = valorUnitario.multiply(BigDecimal.valueOf(quantidade))
+                            .setScale(2, java.math.RoundingMode.HALF_UP).movePointRight(2).longValueExact();
+                    int indice = -1;
+                    for (int i = 0; i < vendedorIds.size(); i++) {
+                        if (vendedorIds.get(i) == vendedorId) {
+                            indice = i;
+                            break;
+                        }
+                    }
+                    if (indice == -1) {
+                        vendedorIds.add(vendedorId);
+                        creditos.add(valorCentavos);
+                    } else {
+                        creditos.set(indice, Math.addExact(creditos.get(indice), valorCentavos));
+                    }
+                }
+            }
+        }
+        if (vendedorIds.isEmpty()) throw new SQLException("Nenhum vendedor foi encontrado para este pedido.");
+        try (PreparedStatement stmt = conexao.prepareStatement(
+                "UPDATE vendedor SET saldo = saldo + ? WHERE id = ?")) {
+            for (int i = 0; i < vendedorIds.size(); i++) {
+                stmt.setLong(1, creditos.get(i));
+                stmt.setLong(2, vendedorIds.get(i));
                 if (stmt.executeUpdate() != 1) throw new SQLException("Não foi possível creditar o vendedor.");
             }
         }
@@ -319,14 +411,46 @@ public class PedidoDAOImpl implements PedidoDAO {
 
     @Override
     public void cancelar(long pedidoId, long compradorId) throws SQLException {
-        String sql = "UPDATE pedido SET status = 'cancelado' WHERE id = ? AND comprador_id = ? "
-                + "AND status IN ('preparando', 'pronto')";
-        try (Connection conexao = DatabaseConnection.getConnection();
-             PreparedStatement stmt = conexao.prepareStatement(sql)) {
-            stmt.setLong(1, pedidoId);
-            stmt.setLong(2, compradorId);
-            if (stmt.executeUpdate() != 1) {
-                throw new SQLException("O pedido não pode mais ser cancelado. Ele pode já ter sido enviado.");
+        try (Connection conexao = DatabaseConnection.getConnection()) {
+            conexao.setAutoCommit(false);
+            try {
+                BigDecimal total;
+                String status;
+                try (PreparedStatement stmt = conexao.prepareStatement(
+                        "SELECT valor_total, status FROM pedido WHERE id = ? AND comprador_id = ? FOR UPDATE")) {
+                    stmt.setLong(1, pedidoId);
+                    stmt.setLong(2, compradorId);
+                    try (ResultSet rs = stmt.executeQuery()) {
+                        if (!rs.next()) throw new SQLException("Pedido não encontrado.");
+                        total = rs.getBigDecimal("valor_total");
+                        status = rs.getString("status");
+                    }
+                }
+                if (!List.of("preparando", "pronto").contains(status)) {
+                    throw new SQLException("O pedido não pode mais ser cancelado. Ele pode já ter sido enviado.");
+                }
+                if (total == null || total.signum() <= 0) {
+                    throw new SQLException("O valor do pedido é inválido para reembolso.");
+                }
+                long reembolsoCentavos = total.setScale(2, java.math.RoundingMode.HALF_UP)
+                        .movePointRight(2).longValueExact();
+                try (PreparedStatement stmt = conexao.prepareStatement(
+                        "UPDATE comprador SET saldo = saldo + ? WHERE id = ?")) {
+                    stmt.setLong(1, reembolsoCentavos);
+                    stmt.setLong(2, compradorId);
+                    if (stmt.executeUpdate() != 1) throw new SQLException("Não foi possível devolver o saldo ao comprador.");
+                }
+                try (PreparedStatement stmt = conexao.prepareStatement(
+                        "UPDATE pedido SET status = 'cancelado' WHERE id = ? AND comprador_id = ? "
+                                + "AND status IN ('preparando', 'pronto')")) {
+                    stmt.setLong(1, pedidoId);
+                    stmt.setLong(2, compradorId);
+                    if (stmt.executeUpdate() != 1) throw new SQLException("O pedido mudou de status durante o cancelamento.");
+                }
+                conexao.commit();
+            } catch (SQLException | RuntimeException e) {
+                try { conexao.rollback(); } catch (SQLException rollback) { e.addSuppressed(rollback); }
+                throw e;
             }
         }
     }
@@ -381,7 +505,7 @@ public class PedidoDAOImpl implements PedidoDAO {
 
         ArrayList<Produto> produtos = new ArrayList<>();
 
-        String sql = "SELECT p.id, p.nome, p.descricao, p.estoque, "
+        String sql = "SELECT p.id, p.nome, p.descricao, p.estoque, i.quantidade, i.valor_unitario, "
                 + "p.preco_por_medida, p.unidade_medida, p.categoria, p.imagem "
                 + "FROM item i "
                 + "INNER JOIN produto p ON p.id = i.produto_id "
@@ -395,13 +519,15 @@ public class PedidoDAOImpl implements PedidoDAO {
             try (ResultSet rs = stmt.executeQuery()) {
 
                 while (rs.next()) {
+                    int quantidade = rs.getInt("quantidade");
+                    if (quantidade <= 0) throw new SQLException("A quantidade do item do pedido é inválida.");
                     Produto produto = new Produto();
 
                     produto.setId(rs.getLong("id"));
                     produto.setNome(rs.getString("nome"));
                     produto.setDescricao(rs.getString("descricao"));
                     produto.setEstoque(rs.getInt("estoque"));
-                    produto.setPrecoPorMedida(rs.getDouble("preco_por_medida"));
+                    produto.setPrecoPorMedida(rs.getDouble("valor_unitario"));
                     produto.setUnidadeMedida(UnidadeMedida.fromBanco(rs.getString("unidade_medida")));
                     produto.setImagem(rs.getBytes("imagem"));
 
@@ -419,7 +545,9 @@ public class PedidoDAOImpl implements PedidoDAO {
                         }
                     }
 
-                    produtos.add(produto);
+                    for (int i = 0; i < quantidade; i++) {
+                        produtos.add(produto);
+                    }
                 }
             }
         }

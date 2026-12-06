@@ -12,9 +12,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 public class CarrinhoDAOImpl implements CarrinhoDAO {
 
@@ -147,21 +145,15 @@ public class CarrinhoDAOImpl implements CarrinhoDAO {
         // Busca os produtos relacionados aos itens.
         List<Produto> produtos = produtoDAO.listarPorIds(produtosIds);
 
-        // Organiza os produtos pelo ID para associá-los aos itens.
-        Map<Long, Produto> produtosPorId = new HashMap<>();
-
-        for (Produto produto : produtos) {
-            produtosPorId.put(produto.getId(), produto);
-        }
-
         // Associa cada produto ao seu respectivo item.
         for (int i = 0; i < itens.size(); i++) {
-
             Long produtoId = produtosIds.get(i);
-
-            Produto produto = produtosPorId.get(produtoId);
-
-            itens.get(i).setProduto(produto);
+            for (Produto produto : produtos) {
+                if (produto.getId().equals(produtoId)) {
+                    itens.get(i).setProduto(produto);
+                    break;
+                }
+            }
         }
 
         return new CarrinhoDTO(produtos, itens);

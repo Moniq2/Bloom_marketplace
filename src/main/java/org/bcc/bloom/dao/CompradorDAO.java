@@ -23,6 +23,8 @@ public interface CompradorDAO {
 
     void atualizarSaldo(long id, long novoSaldo);
 
+    void adicionarSaldo(long id, long valor);
+
     void remover(long id);
 
     Usuario buscar(String email, String senha);

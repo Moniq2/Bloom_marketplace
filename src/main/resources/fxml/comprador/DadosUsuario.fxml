@@ -35,11 +35,15 @@
                     <Button fx:id="botaoEditar" onAction="#aoClicarEditar" styleClass="botao-paginacao" text="✎ Editar dados" />
                 </HBox>
 
-                <!-- Saldo (coluna saldo): apenas leitura -->
-                <VBox spacing="2" styleClass="cartao-saldo">
-                    <Label styleClass="texto-apoio" text="Saldo disponível" />
-                    <Label fx:id="rotuloSaldo" styleClass="valor-saldo" text="R$ 0,00" />
-                </VBox>
+                <Button maxWidth="Infinity" onAction="#aoClicarDepositar" styleClass="cartao-saldo, botao-cartao-saldo">
+                    <graphic>
+                        <VBox spacing="2">
+                            <Label styleClass="texto-apoio" text="Saldo disponível · clique para adicionar" />
+                            <Label fx:id="rotuloSaldo" styleClass="valor-saldo" text="R$ 0,00" />
+                            <Label styleClass="texto-apoio" text="Até R$ 100,00 por depósito" />
+                        </VBox>
+                    </graphic>
+                </Button>
 
                 <!-- Campos: editable=false ate o usuario clicar em Editar -->
                 <Label styleClass="rotulo" text="Nome" />

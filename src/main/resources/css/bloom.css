@@ -310,23 +310,6 @@
     -fx-background-color: #F7F1E3;
 }
 
-.botao-cupom {
-    -fx-background-color: transparent;
-    -fx-border-color: #5B7B3A;
-    -fx-border-width: 1.5;
-    -fx-border-radius: 8;
-    -fx-background-radius: 8;
-    -fx-text-fill: #5B7B3A;
-    -fx-font-family: "Nunito";
-    -fx-font-size: 13px;
-    -fx-font-weight: bold;
-    -fx-cursor: hand;
-}
-
-.botao-cupom:hover {
-    -fx-background-color: #E3CF9F;
-}
-
 .linha-resumo {
     -fx-font-family: "Nunito";
     -fx-font-size: 14px;
@@ -856,6 +839,18 @@
     -fx-background-color: #F7F1E3;
     -fx-background-radius: 12;
     -fx-padding: 12 16 12 16;
+}
+
+.botao-cartao-saldo {
+    -fx-alignment: center-left;
+    -fx-background-color: #F7F1E3;
+    -fx-background-radius: 12;
+    -fx-cursor: hand;
+    -fx-padding: 12 16 12 16;
+}
+
+.botao-cartao-saldo:hover {
+    -fx-background-color: #EFE5D1;
 }
 
 .valor-saldo {

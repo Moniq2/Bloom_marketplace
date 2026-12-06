@@ -13,6 +13,7 @@ import javafx.scene.layout.HBox;
 import javafx.geometry.Insets;
 import org.bcc.bloom.model.Comprador;
 import org.bcc.bloom.service.UsuarioService;
+import org.bcc.bloom.util.DialogoDeposito;
 
 import java.util.Locale;
 import java.util.Optional;
@@ -57,6 +58,23 @@ public class DadosUsuarioController {
     public void setComprador(Comprador comprador) {
         this.comprador = comprador;
         preencherCampos();
+    }
+
+    @FXML
+    private void aoClicarDepositar() {
+        if (comprador == null || comprador.getId() == null) {
+            mostrarAlerta(Alert.AlertType.ERROR, "Adicionar saldo", "Não foi possível identificar o comprador conectado.");
+            return;
+        }
+        DialogoDeposito.solicitarValorEmCentavos().ifPresent(valor -> {
+            try {
+                usuarioService.depositar(comprador, valor);
+                rotuloSaldo.setText(String.format(Locale.forLanguageTag("pt-BR"), "R$ %.2f", comprador.getSaldo() / 100.0));
+                mostrarAlerta(Alert.AlertType.INFORMATION, "Depósito realizado", "O saldo foi atualizado com sucesso.");
+            } catch (RuntimeException e) {
+                mostrarAlerta(Alert.AlertType.ERROR, "Adicionar saldo", mensagemErro(e));
+            }
+        });
     }
 
     @FXML

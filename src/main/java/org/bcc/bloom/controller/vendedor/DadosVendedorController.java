@@ -16,6 +16,7 @@ import javafx.scene.layout.HBox;
 import javafx.stage.FileChooser;
 import org.bcc.bloom.model.Vendedor;
 import org.bcc.bloom.service.UsuarioService;
+import org.bcc.bloom.util.DialogoDeposito;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -23,7 +24,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.util.Locale;
 import java.util.Optional;
-import java.util.Scanner;
 
 public class DadosVendedorController {
     @FXML
@@ -65,8 +65,32 @@ public class DadosVendedorController {
 
     public void setVendedor(Vendedor vendedor) {
         this.vendedor = vendedor;
+        if (vendedor != null && vendedor.getId() != null) {
+            try {
+                usuarioService.sincronizarSaldoVendedor(vendedor);
+            } catch (RuntimeException e) {
+                mostrarErro(mensagemErro(e));
+            }
+        }
         perfilSelecionado = vendedor == null ? null : vendedor.getPerfil();
         preencherCampos();
+    }
+
+    @FXML
+    private void aoClicarDepositar() {
+        if (vendedor == null || vendedor.getId() == null) {
+            mostrarAlerta(Alert.AlertType.ERROR, "Adicionar saldo", "Não foi possível identificar o vendedor conectado.");
+            return;
+        }
+        DialogoDeposito.solicitarValorEmCentavos().ifPresent(valor -> {
+            try {
+                usuarioService.depositar(vendedor, valor);
+                rotuloSaldo.setText(String.format(Locale.forLanguageTag("pt-BR"), "R$ %.2f", vendedor.getSaldo() / 100.0));
+                mostrarAlerta(Alert.AlertType.INFORMATION, "Depósito realizado", "O saldo foi atualizado com sucesso.");
+            } catch (RuntimeException e) {
+                mostrarAlerta(Alert.AlertType.ERROR, "Adicionar saldo", mensagemErro(e));
+            }
+        });
     }
 
     @FXML
@@ -257,10 +281,6 @@ public class DadosVendedorController {
         botaoTrocarFoto.setManaged(editando);
         botoesEdicao.setVisible(editando);
         botoesEdicao.setManaged(editando);
-        Scanner scan = new Scanner(System.in);
-        scan.nextLine();
-        scan.close();
-
     }
 
     private void mostrarErro(String mensagem) {

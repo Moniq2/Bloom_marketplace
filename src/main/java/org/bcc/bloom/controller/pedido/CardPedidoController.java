@@ -75,6 +75,9 @@ public class CardPedidoController {
     @FXML
     private Button botaoCancelarPedido;
 
+    @FXML
+    private Button botaoConfirmarRecebimento;
+
     private Pedido pedido;
 
     private PedidosController controladorPedidos;
@@ -113,6 +116,8 @@ public class CardPedidoController {
         linhaTempo.setManaged(!cancelado);
         botaoCancelarPedido.setVisible("preparando".equals(status) || "pronto".equals(status));
         botaoCancelarPedido.setManaged(botaoCancelarPedido.isVisible());
+        botaoConfirmarRecebimento.setVisible("saiu para entrega".equals(status));
+        botaoConfirmarRecebimento.setManaged(botaoConfirmarRecebimento.isVisible());
         botaoPedirNovamente.setVisible(false);
         botaoPedirNovamente.setManaged(false);
         int etapa = switch (status) {
@@ -179,6 +184,13 @@ public class CardPedidoController {
     private void aoClicarCancelarPedido() {
         if (controladorPedidos != null && pedido != null) {
             controladorPedidos.cancelarPedido(pedido);
+        }
+    }
+
+    @FXML
+    private void aoClicarConfirmarRecebimento() {
+        if (controladorPedidos != null && pedido != null) {
+            controladorPedidos.confirmarRecebimento(pedido);
         }
     }
 }

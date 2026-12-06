@@ -16,6 +16,8 @@ public interface PedidoDAO {
 
     void atualizarStatus(long pedidoId, long lojaId, String status) throws SQLException;
 
+    void confirmarRecebimento(long pedidoId, long compradorId) throws SQLException;
+
     void cancelar(long pedidoId, long compradorId) throws SQLException;
 
     void remover(long pedidoId) throws SQLException;

@@ -5,7 +5,6 @@
 <?import javafx.scene.control.Hyperlink?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ScrollPane?>
-<?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.StackPane?>
@@ -40,13 +39,6 @@
             <VBox fx:id="resumoDoPedidoBox" maxHeight="-Infinity" maxWidth="280" minWidth="280" prefWidth="280" spacing="10" styleClass="resumo">
 
                 <Label styleClass="titulo-formulario, titulo-resumo" text="Resumo do pedido" />
-
-                <!-- Cupom de desconto -->
-                <HBox spacing="8">
-                    <TextField fx:id="campoCupom" promptText="Cupom de desconto" styleClass="campo" HBox.hgrow="ALWAYS" />
-                    <Button onAction="#aoClicarAplicarCupom" styleClass="botao-cupom" text="Aplicar" />
-                </HBox>
-                <Label fx:id="rotuloMensagemCupom" managed="false" styleClass="subtitulo" visible="false" />
 
                 <!-- Linhas de valores: Region com hgrow empurra o valor para a direita -->
                 <HBox>

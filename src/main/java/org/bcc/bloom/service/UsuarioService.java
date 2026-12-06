@@ -21,6 +21,8 @@ import java.util.List;
 
 public class UsuarioService {
 
+    private static final long LIMITE_DEPOSITO_CENTAVOS = 10_000;
+
     private final VendedorDAO vendedorDAO = new VendedorDAOImpl();
     private final CompradorDAO compradorDAO = new CompradorDAOImpl();
 
@@ -36,6 +38,17 @@ public class UsuarioService {
     public Vendedor buscarVendedorPorLoja(long lojaId) {
         if (lojaId <= 0) throw new ValorInvalidoException("ID da loja inválido.");
         return vendedorDAO.buscarPorLojaId(lojaId);
+    }
+
+    public void sincronizarSaldoVendedor(Vendedor vendedor) {
+        if (vendedor == null || vendedor.getId() == null || vendedor.getId() <= 0) {
+            throw new ValorInvalidoException("Vendedor ou ID inválido.");
+        }
+        Vendedor vendedorAtual = vendedorDAO.buscarPorId(vendedor.getId());
+        if (vendedorAtual == null) {
+            throw new RecursoNaoEncontradoException("Vendedor não encontrado.");
+        }
+        vendedor.setSaldo(vendedorAtual.getSaldo());
     }
 
     public void atualizarPerfil(Usuario usuario) {
@@ -225,13 +238,21 @@ public class UsuarioService {
             );
         }
 
-        long novoSaldo = usuario.getSaldo() + valor;
+        if (valor > LIMITE_DEPOSITO_CENTAVOS) {
+            throw new ValorInvalidoException("Cada depósito pode ser de até R$ 100,00.");
+        }
+
+        long novoSaldo = Math.addExact(usuario.getSaldo(), valor);
         if (usuario.getId() != null) {
             if (usuario instanceof Comprador) {
-                compradorDAO.atualizarSaldo(usuario.getId(), novoSaldo);
+                compradorDAO.adicionarSaldo(usuario.getId(), valor);
             } else if (usuario instanceof Vendedor) {
-                vendedorDAO.atualizarSaldo(usuario.getId(), novoSaldo);
+                vendedorDAO.adicionarSaldo(usuario.getId(), valor);
+            } else {
+                throw new ValorInvalidoException("Tipo de usuário inválido.");
             }
+        } else {
+            throw new ValorInvalidoException("O usuário precisa estar cadastrado para receber um depósito.");
         }
 
         usuario.setSaldo(novoSaldo);

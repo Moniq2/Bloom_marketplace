@@ -108,6 +108,8 @@
                 onAction="#aoClicarDetalhes" styleClass="botao-paginacao"/>
         <Button fx:id="botaoCancelarPedido" text="Cancelar pedido"
                 onAction="#aoClicarCancelarPedido" styleClass="botao-remover" />
+        <Button fx:id="botaoConfirmarRecebimento" text="Confirmar recebimento"
+                onAction="#aoClicarConfirmarRecebimento" styleClass="botao-primario" />
         <Button fx:id="botaoPedirNovamente" text="Pedir novamente"
                 onAction="#aoClicarPedirNovamente" styleClass="botao-pedir"/>
     </HBox>

@@ -12,7 +12,7 @@ import org.bcc.bloom.model.Produto;
 import java.util.List;
 import java.util.Locale;
 import java.time.format.DateTimeFormatter;
-import java.util.stream.Collectors;
+import java.util.ArrayList;
 
 public class CardPedidoVendedorController {
     @FXML private Label rotuloCliente;
@@ -30,16 +30,36 @@ public class CardPedidoVendedorController {
 
     public void definirDados(Pedido pedido, Comprador comprador, List<Produto> produtos,
                              String status, PedidosVendedorController controladorPedidos) {
-        campoStatus.getItems().setAll("Preparando", "Pronto", "Saiu para entrega", "Recebido");
+        campoStatus.getItems().setAll("Preparando", "Pronto", "Saiu para entrega");
         this.pedido = pedido;
         this.controladorPedidos = controladorPedidos;
         rotuloCliente.setText(comprador == null ? "Cliente" : comprador.getNome());
         String data = pedido.getData() == null ? "data não registrada"
                 : pedido.getData().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
         rotuloNumeroData.setText("Pedido #" + pedido.getId() + " · " + data);
-        rotuloResumoItens.setText(produtos.stream()
-                .map(produto -> "1x " + produto.getNome())
-                .collect(Collectors.joining("\n")));
+        List<Produto> produtosUnicos = new ArrayList<>();
+        List<Integer> quantidades = new ArrayList<>();
+        for (Produto produto : produtos) {
+            int indice = -1;
+            for (int i = 0; i < produtosUnicos.size(); i++) {
+                if (produtosUnicos.get(i).getId().equals(produto.getId())) {
+                    indice = i;
+                    break;
+                }
+            }
+            if (indice == -1) {
+                produtosUnicos.add(produto);
+                quantidades.add(1);
+            } else {
+                quantidades.set(indice, quantidades.get(indice) + 1);
+            }
+        }
+        StringBuilder resumo = new StringBuilder();
+        for (int i = 0; i < produtosUnicos.size(); i++) {
+            if (i > 0) resumo.append("\n");
+            resumo.append(quantidades.get(i)).append("x ").append(produtosUnicos.get(i).getNome());
+        }
+        rotuloResumoItens.setText(resumo.toString());
         rotuloQuantidadeItens.setText(produtos.size() + (produtos.size() == 1 ? " item" : " itens"));
         String endereco = comprador == null ? null : comprador.getEndereco();
         rotuloEndereco.setText(endereco == null || endereco.isBlank()
@@ -48,9 +68,9 @@ public class CardPedidoVendedorController {
         rotuloTotal.setText(String.format(Locale.forLanguageTag("pt-BR"), "R$ %.2f", pedido.getValorTotal()));
         campoStatus.setValue(rotuloStatus(status));
         atualizarEtiqueta(rotuloStatus(status));
-        boolean cancelado = "cancelado".equals(status);
-        campoStatus.setDisable(cancelado);
-        botaoAtualizar.setDisable(cancelado);
+        boolean encerrado = "cancelado".equals(status) || "recebido".equals(status);
+        campoStatus.setDisable(encerrado);
+        botaoAtualizar.setDisable(encerrado);
     }
 
     @FXML
@@ -61,7 +81,6 @@ public class CardPedidoVendedorController {
         String statusBanco = switch (campoStatus.getValue()) {
             case "Pronto" -> "pronto";
             case "Saiu para entrega" -> "saiu para entrega";
-            case "Recebido" -> "recebido";
             default -> "preparando";
         };
         if (!controladorPedidos.atualizarStatus(pedido, statusBanco)) return;

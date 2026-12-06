@@ -17,6 +17,8 @@ import org.bcc.bloom.service.PedidoService;
 import org.bcc.bloom.util.Navegador;
 
 import java.io.IOException;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -177,9 +179,27 @@ public class PedidosController {
         if (confirmacao.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) return;
         try {
             pedidoService.cancelar(pedido.getId(), comprador);
+            long reembolsoCentavos = BigDecimal.valueOf(pedido.getValorTotal())
+                    .setScale(2, RoundingMode.HALF_UP).movePointRight(2).longValueExact();
+            comprador.setSaldo(Math.addExact(comprador.getSaldo(), reembolsoCentavos));
             mostrarPedidos();
         } catch (RuntimeException e) {
             mostrarAlerta("Cancelar pedido", e.getMessage());
+        }
+    }
+
+    public void confirmarRecebimento(Pedido pedido) {
+        Alert confirmacao = new Alert(Alert.AlertType.CONFIRMATION);
+        confirmacao.setTitle("Confirmar recebimento");
+        confirmacao.setHeaderText("Você recebeu o pedido #" + pedido.getId() + "?");
+        confirmacao.setContentText("Ao confirmar, o pagamento será liberado para o vendedor.");
+        if (confirmacao.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) return;
+        try {
+            pedidoService.confirmarRecebimento(pedido.getId(), comprador);
+            pedido.setStatus("recebido");
+            mostrarPedidos();
+        } catch (RuntimeException e) {
+            mostrarAlerta("Confirmar recebimento", e.getMessage());
         }
     }
 

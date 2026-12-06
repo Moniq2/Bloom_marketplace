@@ -23,20 +23,11 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 public class PedidosVendedorController {
     private static final int PEDIDOS_POR_VEZ = 5;
     private static final int COMPRADORES_POR_PAGINA = 100;
-    private static final Map<String, String> STATUS_POR_FILTRO = Map.of(
-            "PREPARANDO", "preparando",
-            "PRONTO", "pronto",
-            "SAIU_PARA_ENTREGA", "saiu para entrega",
-            "RECEBIDO", "recebido",
-            "CANCELADO", "cancelado"
-    );
-
     @FXML private ScrollPane rolagem;
     @FXML private VBox listaPedidos;
     @FXML private Label rotuloSemResultado;
@@ -144,10 +135,21 @@ public class PedidosVendedorController {
         if ("TODOS".equals(filtroAtual)) {
             return new ArrayList<>(pedidos);
         }
-        String status = STATUS_POR_FILTRO.get(filtroAtual);
+        String status = statusPorFiltro(filtroAtual);
         return pedidos.stream()
                 .filter(linha -> status != null && status.equals(buscarStatus(linha.pedido())))
                 .toList();
+    }
+
+    private String statusPorFiltro(String filtro) {
+        switch (filtro) {
+            case "PREPARANDO": return "preparando";
+            case "PRONTO": return "pronto";
+            case "SAIU_PARA_ENTREGA": return "saiu para entrega";
+            case "RECEBIDO": return "recebido";
+            case "CANCELADO": return "cancelado";
+            default: return null;
+        }
     }
 
     private void atualizarLista() {

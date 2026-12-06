@@ -132,6 +132,19 @@ public class CompradorDAOImpl implements CompradorDAO {
         }
     }
 
+    @Override
+    public void adicionarSaldo(long id, long valor) {
+        String sql = "UPDATE comprador SET saldo = saldo + ? WHERE id = ?";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setLong(1, valor);
+            pstmt.setLong(2, id);
+            exigirAlgumaLinha(pstmt.executeUpdate(), id);
+        } catch (SQLException e) {
+            throw new ErroBancoDadosException("Erro ao depositar saldo do comprador: " + e.getMessage());
+        }
+    }
+
 
 
     public void remover(long id) {

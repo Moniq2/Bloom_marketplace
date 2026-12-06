@@ -7,7 +7,6 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
-import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
 import org.bcc.bloom.dto.CarrinhoDTO;
 import org.bcc.bloom.model.Comprador;
@@ -18,10 +17,9 @@ import org.bcc.bloom.service.CarrinhoService;
 import org.bcc.bloom.util.Navegador;
 
 import java.io.IOException;
-import java.util.LinkedHashMap;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Optional;
 
 public class CarrinhoController {
@@ -36,12 +34,8 @@ public class CarrinhoController {
     @FXML
     private VBox listaLojas;
     @FXML
-    private TextField campoCupom;
-    @FXML
     private VBox resumoDoPedidoBox;
 
-    @FXML
-    private Label rotuloMensagemCupom;
     @FXML
     private Label rotuloSubtotal;
     @FXML
@@ -54,7 +48,7 @@ public class CarrinhoController {
     private Optional<CarrinhoDTO> infoDoCarrinho = Optional.empty();
     private final CarrinhoService carrinhoService = new CarrinhoService();
     private Comprador comprador;
-    private final Map<Long, ItemCarrinhoController> itensExibidos = new LinkedHashMap<>();
+    private final List<ItemCarrinhoController> itensExibidos = new ArrayList<>();
 
 
     private String formatarPreco(double valor) {
@@ -106,7 +100,7 @@ public class CarrinhoController {
                 controller.definirDados(item);
                 controller.definirControladorCarrinho(this);
                 listaLojas.getChildren().add(root);
-                itensExibidos.put(item.getId(), controller);
+                itensExibidos.add(controller);
             }
             catch (IOException e){
                 mostrarAlerta(Alert.AlertType.ERROR, "Carrinho", "Não foi possível carregar um item do carrinho.");
@@ -131,7 +125,7 @@ public class CarrinhoController {
             mostrarAlerta(Alert.AlertType.INFORMATION, "Finalizar pedido", "Adicione produtos ao carrinho antes de continuar.");
             return;
         }
-        List<Item> selecionados = itensExibidos.values().stream()
+        List<Item> selecionados = itensExibidos.stream()
                 .filter(ItemCarrinhoController::isSelecionado)
                 .map(ItemCarrinhoController::getItem)
                 .toList();
@@ -149,13 +143,6 @@ public class CarrinhoController {
     }
 
     @FXML
-    private void aoClicarAplicarCupom(){
-        rotuloMensagemCupom.setText("Cupom não encontrado.");
-        rotuloMensagemCupom.setManaged(true);
-        rotuloMensagemCupom.setVisible(true);
-    }
-
-    @FXML
     private void aoClicarContinuarComprando() {
         Navegador.trocarTela("/fxml/loja/Lojas.fxml");
     }
@@ -168,7 +155,7 @@ public class CarrinhoController {
     public void atualizarResumoSelecao() {
         int quantidade = 0;
         double total = 0;
-        for (ItemCarrinhoController controller : itensExibidos.values()) {
+        for (ItemCarrinhoController controller : itensExibidos) {
             if (controller.isSelecionado()) {
                 quantidade += controller.getItem().getQuantidade();
                 total += controller.getItem().getSubtotal();

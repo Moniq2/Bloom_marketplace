@@ -15,6 +15,8 @@ import org.bcc.bloom.util.Navegador;
 
 import java.util.List;
 import java.util.Locale;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 public class FinalizacaoCompraController {
     @FXML private VBox listaItens;
@@ -92,11 +94,20 @@ public class FinalizacaoCompraController {
             if (itens.isEmpty()) throw new IllegalStateException("Selecione ao menos um item para continuar.");
 
             long pedidoId = pedidoService.finalizarPedido(comprador, carrinhoId, itens);
+            long totalCentavos = carrinho.getItens().stream()
+                    .map(item -> BigDecimal.valueOf(item.getSubtotal()))
+                    .reduce(BigDecimal.ZERO, BigDecimal::add)
+                    .setScale(2, RoundingMode.HALF_UP)
+                    .movePointRight(2)
+                    .longValueExact();
+            comprador.setSaldo(Math.subtractExact(comprador.getSaldo(), totalCentavos));
             comprador.SetCarrinho_id(pedidoId + 1);
+            rotuloSaldo.setText(formatar(comprador.getSaldo() / 100.0));
             Alert alerta = new Alert(Alert.AlertType.INFORMATION);
             alerta.setTitle("Pedido registrado");
             alerta.setHeaderText("Pedido #" + pedidoId + " realizado");
-            alerta.setContentText("Nenhum valor foi cobrado. O estoque e o saldo do vendedor serão atualizados quando o pedido sair para entrega.");
+            alerta.setContentText("O valor de " + formatar(totalCentavos / 100.0)
+                    + " foi descontado do seu saldo. O vendedor receberá o pagamento quando o pedido sair para entrega.");
             alerta.showAndWait();
             PedidosController controller = Navegador.trocarTela("/fxml/pedido/PedidosView.fxml");
             controller.setup(comprador);

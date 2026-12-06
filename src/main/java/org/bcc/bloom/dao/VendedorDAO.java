@@ -15,6 +15,7 @@ public interface VendedorDAO {
     void atualizar(Vendedor vendedor);
     void atualizarSenha(long id, String senhaCriptografada);
     void atualizarSaldo(long id, long novoSaldo);
+    void adicionarSaldo(long id, long valor);
     void vincularLoja(long vendedorId, long lojaId);
     void remover(long id);
 }

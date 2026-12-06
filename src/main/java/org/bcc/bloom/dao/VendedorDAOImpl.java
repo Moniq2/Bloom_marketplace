@@ -147,6 +147,19 @@ public class VendedorDAOImpl implements VendedorDAO {
     }
 
     @Override
+    public void adicionarSaldo(long id, long valor) {
+        String sql = "UPDATE vendedor SET saldo = saldo + ? WHERE id = ?";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setLong(1, valor);
+            pstmt.setLong(2, id);
+            exigirAlgumaLinha(pstmt.executeUpdate(), id);
+        } catch (SQLException e) {
+            throw new ErroBancoDadosException("Erro ao depositar saldo do vendedor: " + e.getMessage());
+        }
+    }
+
+    @Override
     public void vincularLoja(long vendedorId, long lojaId) {
         String sql = "UPDATE vendedor SET loja_id = ? WHERE id = ?";
         try (Connection conn = DatabaseConnection.getConnection();
