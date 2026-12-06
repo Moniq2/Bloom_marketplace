@@ -54,7 +54,7 @@ public class ItemCarrinhoController {
     public void definirDados(Item item) {
         this.item = item;
         Produto produto = item.getProduto();
-        ImagemProduto.preencherRecortando(imagemProduto, produto == null ? null : produto.getImagem(), 56, 56);
+        ImagemProduto.preencherRecortando(imagemProduto, produto == null ? null : ImagemProduto.fromBytes(produto.getImagemBytes()), 56, 56);
 
         rotuloNome.setText(produto == null ? "Produto" : produto.getNome());
         String unidade = produto == null || produto.getUnidadeMedida() == null

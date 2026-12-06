@@ -41,7 +41,7 @@ public class CardProdutoController {
 
     public void definirDados(Produto produto) {
         this.produto = produto;
-        ImagemProduto.preencherRecortando(imagemProduto, produto.getImagem(), 190, 92);
+        ImagemProduto.preencherRecortando(imagemProduto, ImagemProduto.fromBytes(produto.getImagemBytes()), 190, 92);
         rotuloNome.setText(produto.getNome());
         rotuloPreco.setText(String.format(Locale.forLanguageTag("pt-BR"), "R$ %.2f / %s",
                 produto.getPrecoPorMedida(), produto.getUnidadeMedida()));

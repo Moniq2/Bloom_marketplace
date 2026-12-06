@@ -7,9 +7,15 @@ import javafx.scene.image.PixelWriter;
 import javafx.scene.image.WritableImage;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
+import javafx.scene.image.Image;
+import java.io.ByteArrayInputStream;
 
 public final class ImagemProduto {
     private ImagemProduto() {}
+
+    public static Image fromBytes(byte[] bytes) {
+        return bytes == null || bytes.length == 0 ? null : new Image(new ByteArrayInputStream(bytes));
+    }
 
     public static void preencherRecortando(ImageView visualizacao, Image imagem,
                                            double largura, double altura) {

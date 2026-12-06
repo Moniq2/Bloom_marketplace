@@ -89,7 +89,7 @@ public class CardPedidoController {
         miniaturas.getChildren().clear();
         for (Produto produto : produtos) {
             ImageView miniatura = new ImageView();
-            ImagemProduto.preencherRecortando(miniatura, produto.getImagem(), 34, 34);
+            ImagemProduto.preencherRecortando(miniatura, ImagemProduto.fromBytes(produto.getImagemBytes()), 34, 34);
             ImagemProduto.circular(miniatura, 34, 34);
             miniaturas.getChildren().add(miniatura);
         }

@@ -17,11 +17,62 @@ import org.bcc.bloom.model.Comprador;
 import org.bcc.bloom.model.Usuario;
 import org.bcc.bloom.model.Vendedor;
 import org.mindrot.jbcrypt.BCrypt;
+import java.util.List;
 
 public class UsuarioService {
 
     private final VendedorDAO vendedorDAO = new VendedorDAOImpl();
     private final CompradorDAO compradorDAO = new CompradorDAOImpl();
+
+    public List<Comprador> listarCompradores(int pagina, int tamanho) {
+        if (pagina < 0 || tamanho <= 0) throw new ValorInvalidoException("Paginação inválida.");
+        return compradorDAO.listarPaginado(pagina, tamanho);
+    }
+
+    public int contarCompradores() {
+        return compradorDAO.contarTotal();
+    }
+
+    public Vendedor buscarVendedorPorLoja(long lojaId) {
+        if (lojaId <= 0) throw new ValorInvalidoException("ID da loja inválido.");
+        return vendedorDAO.buscarPorLojaId(lojaId);
+    }
+
+    public void atualizarPerfil(Usuario usuario) {
+        if (usuario == null || usuario.getId() == null || usuario.getId() <= 0)
+            throw new ValorInvalidoException("Usuário ou ID inválido.");
+        if (usuario.getNome() == null || usuario.getNome().isBlank())
+            throw new CampoObrigatorioException("O nome é obrigatório.");
+        validarEmail(usuario.getEmail());
+        Comprador compradorComEmail = compradorDAO.buscarPorEmail(usuario.getEmail());
+        Vendedor vendedorComEmail = vendedorDAO.buscarPorEmail(usuario.getEmail());
+        if (compradorComEmail != null && !(usuario instanceof Comprador
+                && usuario.getId().equals(compradorComEmail.getId()))
+                || vendedorComEmail != null && !(usuario instanceof Vendedor
+                && usuario.getId().equals(vendedorComEmail.getId()))) {
+            throw new EmailJaCadastradoException("Já existe uma conta cadastrada com esse e-mail.");
+        }
+        if (usuario instanceof Comprador comprador) {
+            if (!cpfValido(comprador.getCpf())) throw new CpfInvalidoException("CPF inválido.");
+            compradorDAO.atualizar(comprador);
+        } else if (usuario instanceof Vendedor vendedor) {
+            if (!cnpjValido(vendedor.getCnpj())) throw new CnpjInvalidoException("CNPJ inválido.");
+            vendedorDAO.atualizar(vendedor);
+        } else {
+            throw new ValorInvalidoException("Tipo de usuário inválido.");
+        }
+    }
+
+    public void alterarSenha(Usuario usuario, String senhaAtual, String senhaNova) {
+        if (usuario == null || usuario.getId() == null || !senhaConfere(senhaAtual, usuario.getSenha()))
+            throw new CredenciaisInvalidasException("A senha atual está incorreta.");
+        validarSenha(senhaNova);
+        String hash = BCrypt.hashpw(senhaNova, BCrypt.gensalt());
+        if (usuario instanceof Comprador) compradorDAO.atualizarSenha(usuario.getId(), hash);
+        else if (usuario instanceof Vendedor) vendedorDAO.atualizarSenha(usuario.getId(), hash);
+        else throw new ValorInvalidoException("Tipo de usuário inválido.");
+        usuario.setSenha(hash);
+    }
 
     public Comprador cadastrarComprador(String nome, String email, String senha, String cpf) {
         String emailLimpo = email == null ? null : email.trim();

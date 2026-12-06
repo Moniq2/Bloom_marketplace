@@ -20,11 +20,10 @@ import org.bcc.bloom.model.Item;
 import org.bcc.bloom.model.Loja;
 import org.bcc.bloom.model.Produto;
 import org.bcc.bloom.model.Vendedor;
-import org.bcc.bloom.dao.DAOFactory;
-import org.bcc.bloom.dao.VendedorDAO;
 import org.bcc.bloom.service.CarrinhoService;
 import org.bcc.bloom.service.ItemService;
 import org.bcc.bloom.service.ProdutoService;
+import org.bcc.bloom.service.UsuarioService;
 import org.bcc.bloom.util.Navegador;
 import org.bcc.bloom.util.Toast;
 
@@ -77,7 +76,7 @@ public class LojaClienteViewController {
     private final ProdutoService produtoService = new ProdutoService();
     private final CarrinhoService carrinhoService = new CarrinhoService();
     private final ItemService itemService = new ItemService();
-    private final VendedorDAO vendedorDAO = DAOFactory.getVendedorDAO();
+    private final UsuarioService usuarioService = new UsuarioService();
 
     private Loja loja;
     private Comprador comprador;
@@ -128,7 +127,7 @@ public class LojaClienteViewController {
         rotuloDescricao.setText(valorOuPadrao(loja.getDescricao(), "Esta loja ainda não tem descrição."));
         rotuloEntrega.setText("Entrega grátis");
         try {
-            preencherContato(loja.getId() == null ? null : vendedorDAO.buscarPorLojaId(loja.getId()));
+            preencherContato(loja.getId() == null ? null : usuarioService.buscarVendedorPorLoja(loja.getId()));
         } catch (RuntimeException e) {
             preencherContato(null);
         }

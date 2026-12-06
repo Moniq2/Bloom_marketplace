@@ -1,9 +1,5 @@
 package org.bcc.bloom.model;
 
-import javafx.scene.image.Image;
-
-import java.io.ByteArrayInputStream;
-
 public class Produto {
     private Long id;
     private String nome;
@@ -52,13 +48,6 @@ public class Produto {
     public byte[] getImagemBytes() { return imagem; }
 
    
-    public Image getImagem() {
-        if (imagem == null || imagem.length == 0) {
-            return null;
-        }
-        return new Image(new ByteArrayInputStream(imagem));
-    }
-
     public void setImagem(byte[] imagem) { this.imagem = imagem; }
 
     public String getNomeLoja() { return nomeLoja; }

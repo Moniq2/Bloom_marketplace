@@ -10,14 +10,13 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.VBox;
-import org.bcc.bloom.dao.CompradorDAO;
-import org.bcc.bloom.dao.DAOFactory;
 import org.bcc.bloom.model.Comprador;
 import org.bcc.bloom.model.Pedido;
 import org.bcc.bloom.model.Produto;
 import org.bcc.bloom.model.Vendedor;
 import org.bcc.bloom.service.PedidoService;
 import org.bcc.bloom.service.ProdutoService;
+import org.bcc.bloom.service.UsuarioService;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -45,7 +44,7 @@ public class PedidosVendedorController {
     @FXML private Button botaoVerMais;
     @FXML private Label rotuloContagem;
 
-    private final CompradorDAO compradorDAO;
+    private final UsuarioService usuarioService;
     private final PedidoService pedidoService;
     private final ProdutoService produtoService;
     private Vendedor vendedor;
@@ -55,12 +54,12 @@ public class PedidosVendedorController {
     private int quantidadeExibida;
 
     public PedidosVendedorController() {
-        this(DAOFactory.getCompradorDAO(), new PedidoService(), new ProdutoService());
+        this(new UsuarioService(), new PedidoService(), new ProdutoService());
     }
 
-    public PedidosVendedorController(CompradorDAO compradorDAO, PedidoService pedidoService,
+    public PedidosVendedorController(UsuarioService usuarioService, PedidoService pedidoService,
                                      ProdutoService produtoService) {
-        this.compradorDAO = compradorDAO;
+        this.usuarioService = usuarioService;
         this.pedidoService = pedidoService;
         this.produtoService = produtoService;
     }
@@ -92,10 +91,10 @@ public class PedidosVendedorController {
                 }
             }
 
-            int totalCompradores = compradorDAO.contarTotal();
+            int totalCompradores = usuarioService.contarCompradores();
             int paginas = (totalCompradores + COMPRADORES_POR_PAGINA - 1) / COMPRADORES_POR_PAGINA;
             for (int pagina = 0; pagina < paginas; pagina++) {
-                for (Comprador comprador : compradorDAO.listarPaginado(pagina, COMPRADORES_POR_PAGINA)) {
+                for (Comprador comprador : usuarioService.listarCompradores(pagina, COMPRADORES_POR_PAGINA)) {
                     if (comprador.getId() == null) {
                         continue;
                     }

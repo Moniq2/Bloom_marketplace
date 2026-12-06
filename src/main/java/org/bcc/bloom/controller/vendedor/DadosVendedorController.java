@@ -14,19 +14,14 @@ import javafx.scene.image.ImageView;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.stage.FileChooser;
-import org.bcc.bloom.dao.CompradorDAO;
-import org.bcc.bloom.dao.DAOFactory;
-import org.bcc.bloom.dao.VendedorDAO;
 import org.bcc.bloom.model.Vendedor;
 import org.bcc.bloom.service.UsuarioService;
-import org.mindrot.jbcrypt.BCrypt;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.Locale;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Scanner;
 
@@ -56,20 +51,11 @@ public class DadosVendedorController {
     @FXML
     private Button botaoTrocarFoto;
 
-    private final VendedorDAO vendedorDAO;
-    private final CompradorDAO compradorDAO;
     private final UsuarioService usuarioService = new UsuarioService();
     private Vendedor vendedor;
     private byte[] perfilSelecionado;
 
-    public DadosVendedorController() {
-        this(DAOFactory.getVendedorDAO(), DAOFactory.getCompradorDAO());
-    }
-
-    public DadosVendedorController(VendedorDAO vendedorDAO, CompradorDAO compradorDAO) {
-        this.vendedorDAO = Objects.requireNonNull(vendedorDAO);
-        this.compradorDAO = Objects.requireNonNull(compradorDAO);
-    }
+    public DadosVendedorController() {}
 
     @FXML
     private void initialize() {
@@ -149,23 +135,13 @@ public class DadosVendedorController {
         }
 
         try {
-            Vendedor vendedorComEmail = vendedorDAO.buscarPorEmail(email);
-            if (vendedorComEmail != null && !Objects.equals(vendedorComEmail.getId(), vendedor.getId())) {
-                mostrarErro("Já existe uma conta cadastrada com esse e-mail.");
-                return;
-            }
-            if (compradorDAO.buscarPorEmail(email) != null) {
-                mostrarErro("Já existe uma conta cadastrada com esse e-mail.");
-                return;
-            }
-
             Vendedor dadosAtualizados = new Vendedor(nome, email, vendedor.getSenha(), cnpj);
             dadosAtualizados.setId(vendedor.getId());
             dadosAtualizados.setSaldo(vendedor.getSaldo());
             dadosAtualizados.setLoja(vendedor.getLoja());
             dadosAtualizados.setPerfil(perfilSelecionado);
             dadosAtualizados.setCelular(celular);
-            vendedorDAO.atualizar(dadosAtualizados);
+            usuarioService.atualizarPerfil(dadosAtualizados);
 
             vendedor.setNome(nome);
             vendedor.setEmail(email);
@@ -214,23 +190,13 @@ public class DadosVendedorController {
         if (resultado.isEmpty() || resultado.get() != ButtonType.OK) {
             return;
         }
-        if (!senhaConfere(senhaAtual.getText(), vendedor.getSenha())) {
-            mostrarAlerta(Alert.AlertType.ERROR, "Alterar senha", "A senha atual está incorreta.");
-            return;
-        }
-        if (!senhaValida(senhaNova.getText())) {
-            mostrarAlerta(Alert.AlertType.ERROR, "Alterar senha", "A nova senha deve ter ao menos 8 caracteres, letra maiúscula, número e símbolo.");
-            return;
-        }
         if (!senhaNova.getText().equals(confirmarSenha.getText())) {
             mostrarAlerta(Alert.AlertType.ERROR, "Alterar senha", "A confirmação da nova senha não confere.");
             return;
         }
 
         try {
-            String senhaCriptografada = BCrypt.hashpw(senhaNova.getText(), BCrypt.gensalt());
-            vendedorDAO.atualizarSenha(vendedor.getId(), senhaCriptografada);
-            vendedor.setSenha(senhaCriptografada);
+            usuarioService.alterarSenha(vendedor, senhaAtual.getText(), senhaNova.getText());
             mostrarAlerta(Alert.AlertType.INFORMATION, "Alterar senha", "Senha alterada com sucesso.");
         } catch (RuntimeException e) {
             mostrarAlerta(Alert.AlertType.ERROR, "Alterar senha", mensagemErro(e));
@@ -278,24 +244,6 @@ public class DadosVendedorController {
                     + "-" + digitos.substring(6);
         }
         return celular;
-    }
-
-    private boolean senhaConfere(String senha, String hash) {
-        if (senha == null || hash == null) {
-            return false;
-        }
-        try {
-            return BCrypt.checkpw(senha, hash);
-        } catch (IllegalArgumentException e) {
-            return false;
-        }
-    }
-
-    private boolean senhaValida(String senha) {
-        return senha != null && senha.length() >= 8
-                && senha.matches(".*[A-Z].*")
-                && senha.matches(".*\\d.*")
-                && senha.matches(".*[^A-Za-z0-9].*");
     }
 
     private void definirModoEdicao(boolean editando) {
