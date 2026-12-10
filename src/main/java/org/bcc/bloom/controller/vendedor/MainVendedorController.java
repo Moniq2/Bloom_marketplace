@@ -15,7 +15,9 @@ import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
 import org.bcc.bloom.controller.loja.MinhaLojaController;
 import org.bcc.bloom.controller.pedido.PedidosVendedorController;
+import org.bcc.bloom.model.Usuario;
 import org.bcc.bloom.model.Vendedor;
+import org.bcc.bloom.service.SessaoUsuario;
 import org.bcc.bloom.util.Navegador;
 
 import java.io.IOException;
@@ -38,7 +40,10 @@ public class MainVendedorController {
     private boolean barraAberta = true;
 
     public void setVendedor(Vendedor vendedor) {
-        this.vendedor = vendedor;
+        Usuario usuarioAutenticado = SessaoUsuario.getInstancia().getUsuarioAtual();
+        this.vendedor = usuarioAutenticado instanceof Vendedor autenticado
+                ? autenticado
+                : vendedor;
         mostrarMinhaLoja();
     }
 
@@ -92,6 +97,7 @@ public class MainVendedorController {
     }
     @FXML
     private void aoClicarSair(ActionEvent event) {
+        SessaoUsuario.getInstancia().encerrar();
         Navegador.abrirPagina(event, "/fxml/login/LoginPage.fxml");
     }
 

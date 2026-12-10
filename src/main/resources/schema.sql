@@ -7,12 +7,10 @@ CREATE TABLE comprador (
     cpf VARCHAR(11) NOT NULL UNIQUE,
     senha VARCHAR(60) NOT NULL,
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    -- saldo em CENTAVOS (o Usuario.saldo e o CompraService trabalham em centavos)
     saldo BIGINT NOT NULL DEFAULT 0,
     endereco VARCHAR(200)
 );
 
--- loja precisa existir ANTES de vendedor (vendedor.loja_id referencia loja.id)
 CREATE TABLE loja (
     nome VARCHAR(50) NOT NULL,
     descricao VARCHAR(500),

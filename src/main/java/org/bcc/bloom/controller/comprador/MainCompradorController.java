@@ -18,6 +18,8 @@ import org.bcc.bloom.controller.loja.LojasController;
 import org.bcc.bloom.controller.pedido.PedidosController;
 import org.bcc.bloom.controller.produto.CatalogoController;
 import org.bcc.bloom.model.Comprador;
+import org.bcc.bloom.model.Usuario;
+import org.bcc.bloom.service.SessaoUsuario;
 import org.bcc.bloom.util.Navegador;
 
 import java.io.IOException;
@@ -50,7 +52,10 @@ public class MainCompradorController {
     }
 
     public void setup (Comprador usuario) {
-        this.usuario = usuario;
+        Usuario usuarioAutenticado = SessaoUsuario.getInstancia().getUsuarioAtual();
+        this.usuario = usuarioAutenticado instanceof Comprador comprador
+                ? comprador
+                : usuario;
         mostrarLojas();
     }
 
@@ -113,6 +118,7 @@ public class MainCompradorController {
 
     @FXML
     private void aoClicarSair(ActionEvent event) {
+        SessaoUsuario.getInstancia().encerrar();
         Navegador.abrirPagina(event, "/fxml/login/LoginPage.fxml");
     }
 

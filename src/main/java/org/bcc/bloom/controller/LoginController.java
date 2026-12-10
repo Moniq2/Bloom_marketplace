@@ -11,6 +11,7 @@ import org.bcc.bloom.controller.vendedor.MainVendedorController;
 import org.bcc.bloom.model.Comprador;
 import org.bcc.bloom.model.Usuario;
 import org.bcc.bloom.model.Vendedor;
+import org.bcc.bloom.service.SessaoUsuario;
 import org.bcc.bloom.service.UsuarioService;
 import org.bcc.bloom.util.Navegador;
 
@@ -54,6 +55,7 @@ public class LoginController {
         esconderErro();
         try {
             Usuario usuario = usuarioService.login(email, senha);
+            SessaoUsuario.getInstancia().iniciar(usuario);
             if (usuario instanceof Comprador comprador) {
                 MainCompradorController controller = Navegador.abrirPagina(event, "/fxml/comprador/MainComprador.fxml");
                 controller.setup(comprador);
@@ -63,6 +65,7 @@ public class LoginController {
             }
         }
         catch (Exception e) {
+            SessaoUsuario.getInstancia().encerrar();
             mostrarErro(e.getMessage());
         }
     }
