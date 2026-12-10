@@ -56,11 +56,16 @@ public class MainCompradorController {
         this.usuario = usuarioAutenticado instanceof Comprador comprador
                 ? comprador
                 : usuario;
-        mostrarLojas();
+        mostrarCatalogo();
     }
 
     public void mostrarLojas(){
         LojasController controller = trocarTela("/fxml/loja/Lojas.fxml");
+        controller.setComprador(usuario);
+    }
+
+    private void mostrarCatalogo() {
+        CatalogoController controller = trocarTela("/fxml/catalogo/Catalogo.fxml");
         controller.setComprador(usuario);
     }
 
@@ -84,8 +89,7 @@ public class MainCompradorController {
 
     @FXML
     private void aoClicarInicio() {
-        CatalogoController controller = trocarTela("/fxml/catalogo/Catalogo.fxml");
-        controller.setComprador(usuario);
+        mostrarCatalogo();
     }
 
     @FXML

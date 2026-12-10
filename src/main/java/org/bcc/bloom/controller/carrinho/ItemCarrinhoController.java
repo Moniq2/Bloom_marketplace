@@ -11,6 +11,8 @@ import org.bcc.bloom.model.Produto;
 import org.bcc.bloom.service.ItemService;
 import org.bcc.bloom.util.ImagemProduto;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 public class ItemCarrinhoController {
@@ -43,8 +45,7 @@ public class ItemCarrinhoController {
     private Item item;
 
     private final ItemService itemService = new ItemService();
-
-    private CarrinhoController controladorCarrinho;
+    private final List<CarrinhoObserver> observers = new ArrayList<>();
 
     @FXML
     private void initialize() {
@@ -67,13 +68,21 @@ public class ItemCarrinhoController {
         botaoDiminuir.setDisable(item.getQuantidade() <= 1);
     }
 
-    public void definirControladorCarrinho(CarrinhoController controladorCarrinho) {
-        this.controladorCarrinho = controladorCarrinho;
+    public void adicionarObserver(CarrinhoObserver observer) {
+        if (observer != null && !observers.contains(observer)) {
+            observers.add(observer);
+        }
+    }
+
+    public void removerObserver(CarrinhoObserver observer) {
+        observers.remove(observer);
     }
 
     @FXML
     private void aoAlterarSelecao() {
-        controladorCarrinho.atualizarResumoSelecao();
+        for (CarrinhoObserver observer : List.copyOf(observers)) {
+            observer.aoAlterarSelecao();
+        }
     }
 
     public boolean isSelecionado() {
@@ -106,7 +115,7 @@ public class ItemCarrinhoController {
     private void aoClicarRemover() {
         try {
             itemService.remover(item.getId());
-            controladorCarrinho.atualizarTela();
+            notificarConteudoAlterado();
         } catch (RuntimeException e) {
             mostrarErro(e.getMessage());
         }
@@ -115,9 +124,15 @@ public class ItemCarrinhoController {
     private void atualizarQuantidade(int quantidade) {
         try {
             itemService.atualizar(item.getId(), quantidade);
-            controladorCarrinho.atualizarTela();
+            notificarConteudoAlterado();
         } catch (RuntimeException e) {
             mostrarErro(e.getMessage());
+        }
+    }
+
+    private void notificarConteudoAlterado() {
+        for (CarrinhoObserver observer : List.copyOf(observers)) {
+            observer.aoAlterarConteudo();
         }
     }
 

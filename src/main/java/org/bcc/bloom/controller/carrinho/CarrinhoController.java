@@ -22,7 +22,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
-public class CarrinhoController {
+public class CarrinhoController implements CarrinhoObserver {
     @FXML
     private VBox conteudoCarrinho;
     @FXML
@@ -98,7 +98,7 @@ public class CarrinhoController {
                 Parent root = loader.load();
                 ItemCarrinhoController controller = loader.getController();
                 controller.definirDados(item);
-                controller.definirControladorCarrinho(this);
+                controller.adicionarObserver(this);
                 listaLojas.getChildren().add(root);
                 itensExibidos.add(controller);
             }
@@ -110,6 +110,9 @@ public class CarrinhoController {
     }
 
     private void resetarTela(){
+        for (ItemCarrinhoController controller : itensExibidos) {
+            controller.removerObserver(this);
+        }
         listaLojas.getChildren().clear();
         itensExibidos.clear();
         estadoVazio.setManaged(false);
@@ -166,6 +169,16 @@ public class CarrinhoController {
         rotuloEntrega.setText(formatarPreco(0));
         rotuloTotal.setText(formatarPreco(total));
         botaoFinalizar.setDisable(quantidade == 0);
+    }
+
+    @Override
+    public void aoAlterarSelecao() {
+        atualizarResumoSelecao();
+    }
+
+    @Override
+    public void aoAlterarConteudo() {
+        atualizarTela();
     }
 
     private void mostrarAlerta(Alert.AlertType tipo, String titulo, String mensagem) {
